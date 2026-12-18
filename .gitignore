@@ -1,0 +1,33 @@
+# Dependency builds
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Tooling and OS
+*.log
+npm-debug.log*
+.DS_Store
+.vercel
+coverage/
+*.pem
+
+# Local tool folders and chat attachments
+.freebuff/
+.cloud-attachments/
+
+# Test screenshots
+.shots/
+test-screenshots/

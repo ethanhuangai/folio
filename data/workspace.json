@@ -1,0 +1,107 @@
+{
+  "notes": [
+    {
+      "id": "daily-plan",
+      "title": "Daily Plan",
+      "type": "note",
+      "content": "## Today\n\nA quiet day. Three things that matter, and room to think.\n\n- [ ] Review the backlog in [[Project Ideas]]\n- [ ] Thirty minutes in [[Reading Notes]]\n- [x] Morning walk before the noise\n\n## Notes\n\nStart with the hardest block before the messages arrive. Protect 9 to 11.\n\nAnything that needs more than two hours is not a task, it is a project. Split it.",
+      "tasks": [
+        {
+          "id": "t-dp-1",
+          "text": "Draft the outline for the Folio editor",
+          "done": false
+        },
+        {
+          "id": "t-dp-2",
+          "text": "Clear the inbox to zero",
+          "done": true
+        },
+        {
+          "id": "t-dp-3",
+          "text": "Call the printer about the paper order",
+          "done": false
+        }
+      ],
+      "created": "2026-12-09T08:12:00.000Z",
+      "updated": "2026-12-12T07:40:00.000Z",
+      "tags": [
+        "journal",
+        "daily"
+      ],
+      "pinned": true
+    },
+    {
+      "id": "project-ideas",
+      "title": "Project Ideas",
+      "type": "note",
+      "content": "## Threads I keep returning to\n\n### Local first writing\n\nA workspace that never asks for a login. Plain files, plain JSON, no sync daemon running in the background. See the second chapter in [[Reading Notes]].\n\n### An assistant that waits\n\nSummaries on demand, never a popup. It should read the whole vault and answer in one short paragraph.\n\n### A graph worth looking at\n\nNot a toy. Edges only where a real link exists, orphans left quiet in the corner.\n\n## Parking lot\n\n- [ ] Sketch the graph layout for 200 notes\n- [ ] Decide whether tasks live inside notes or beside them\n\n> Build the smallest version that still feels finished.",
+      "tasks": [
+        {
+          "id": "t-pi-1",
+          "text": "Prototype wikilink autocomplete",
+          "done": false
+        },
+        {
+          "id": "t-pi-2",
+          "text": "Write down the graph edge cases",
+          "done": true
+        }
+      ],
+      "created": "2026-12-07T14:05:00.000Z",
+      "updated": "2026-12-11T18:22:00.000Z",
+      "tags": [
+        "ideas",
+        "product"
+      ],
+      "pinned": false
+    },
+    {
+      "id": "reading-notes",
+      "title": "Reading Notes",
+      "type": "note",
+      "content": "## The Invisible Databases\n\nChapter two: files are the oldest API we have. A folder of JSON survives every framework that reads it.\n\n> Make the system small enough to hold in your head.\n\n## Marginalia\n\nOn [[Daily Plan]]: mornings are worth spending on one thing only.\n\nOn [[Project Ideas]]: the graph is a reading aid, not a metric. Do not add it to a dashboard.\n\n- [ ] Finish the chapter three notes\n- [ ] Re-read the section on indexes",
+      "tasks": [
+        {
+          "id": "t-rn-1",
+          "text": "Order the second book",
+          "done": false
+        }
+      ],
+      "created": "2026-12-05T20:30:00.000Z",
+      "updated": "2026-12-10T21:15:00.000Z",
+      "tags": [
+        "reading"
+      ],
+      "pinned": false
+    },
+    {
+      "id": "inbox",
+      "title": "Inbox",
+      "type": "todo",
+      "content": "",
+      "tasks": [
+        {
+          "id": "t-in-1",
+          "text": "Reply to Mira about the weekend",
+          "done": false
+        },
+        {
+          "id": "t-in-2",
+          "text": "Renew the library card",
+          "done": false
+        },
+        {
+          "id": "t-in-3",
+          "text": "Buy coffee beans",
+          "done": true
+        }
+      ],
+      "created": "2026-12-08T09:00:00.000Z",
+      "updated": "2026-12-12T06:55:00.000Z",
+      "tags": [
+        "inbox"
+      ],
+      "pinned": false
+    }
+  ]
+}

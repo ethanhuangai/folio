@@ -1,0 +1,157 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { normalizeTags } from "./tags";
+import type { Note, Task, Workspace } from "./types";
+
+const DATA_DIR = path.join(process.cwd(), "data");
+const FILE = path.join(DATA_DIR, "workspace.json");
+
+let queue: Promise<unknown> = Promise.resolve();
+
+function serial<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job, job);
+  queue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+function normalizeTask(value: unknown): Task | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.id !== "string" || typeof raw.text !== "string") return null;
+  return { id: raw.id, text: raw.text, done: Boolean(raw.done) };
+}
+
+function normalizeNote(value: unknown): Note | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.id !== "string" || typeof raw.title !== "string") return null;
+  return {
+    id: raw.id,
+    title: raw.title,
+    type: raw.type === "todo" ? "todo" : "note",
+    content: typeof raw.content === "string" ? raw.content : "",
+    tasks: Array.isArray(raw.tasks)
+      ? raw.tasks.map(normalizeTask).filter((task): task is Task => task !== null)
+      : [],
+    tags: normalizeTags(raw.tags),
+    pinned: raw.pinned === true,
+    created: typeof raw.created === "string" ? raw.created : new Date().toISOString(),
+    updated: typeof raw.updated === "string" ? raw.updated : new Date().toISOString(),
+  };
+}
+
+function normalizeWorkspace(value: unknown): Workspace {
+  if (!value || typeof value !== "object") return { notes: [] };
+  const raw = value as Record<string, unknown>;
+  const notes = Array.isArray(raw.notes) ? raw.notes : [];
+  return {
+    notes: notes.map(normalizeNote).filter((note): note is Note => note !== null),
+  };
+}
+
+async function readFile(): Promise<Workspace> {
+  let text: string;
+  try {
+    text = await fs.readFile(FILE, "utf8");
+  } catch (error) {
+    // A missing file is a fresh vault. Any other read error must surface,
+    // so a later save cannot overwrite a file we could not read.
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { notes: [] };
+    throw error;
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("data/workspace.json is not valid JSON. Fix the file, then try again.");
+  }
+  return normalizeWorkspace(parsed);
+}
+
+/** Write to a temp file first, then swap it in, so a crash cannot leave half a file. */
+async function writeFile(workspace: Workspace): Promise<void> {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  const temp = `${FILE}.${process.pid}.${Date.now().toString(36)}.tmp`;
+  try {
+    await fs.writeFile(temp, `${JSON.stringify(workspace, null, 2)}\n`, "utf8");
+    await fs.rename(temp, FILE);
+  } catch (error) {
+    await fs.rm(temp, { force: true }).catch(() => undefined);
+    throw error;
+  }
+}
+
+export function readWorkspace(): Promise<Workspace> {
+  return serial(() => readFile());
+}
+
+export function mutateWorkspace<T>(job: (workspace: Workspace) => T | Promise<T>): Promise<T> {
+  return serial(async () => {
+    const workspace = await readFile();
+    const result = await job(workspace);
+    await writeFile(workspace);
+    return result;
+  });
+}
+
+export function slugify(title: string): string {
+  const base = title
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  return base || "untitled";
+}
+
+export function uniqueId(workspace: Workspace, title: string): string {
+  const base = slugify(title);
+  const taken = new Set(workspace.notes.map((note) => note.id));
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base}-${n}`)) n += 1;
+  return `${base}-${n}`;
+}
+
+export function cleanTitle(value: unknown, fallback = "Untitled"): string {
+  if (typeof value !== "string") return fallback;
+  const title = value.replace(/[\[\]\r\n]+/g, " ").trim().slice(0, 120);
+  return title || fallback;
+}
+
+/** Only these fields can be written from the browser. */
+export function applyPatch(note: Note, patch: unknown): Note {
+  if (!patch || typeof patch !== "object") return note;
+  const raw = patch as Record<string, unknown>;
+  let touched = false;
+
+  if (typeof raw.title === "string") {
+    note.title = cleanTitle(raw.title, note.title);
+    touched = true;
+  }
+  if (typeof raw.content === "string") {
+    note.content = raw.content;
+    touched = true;
+  }
+  if (Array.isArray(raw.tasks)) {
+    note.tasks = raw.tasks
+      .map(normalizeTask)
+      .filter((task): task is Task => task !== null)
+      .map((task) => ({ ...task, text: task.text.slice(0, 500) }));
+    touched = true;
+  }
+  if (Array.isArray(raw.tags)) {
+    note.tags = normalizeTags(raw.tags);
+    touched = true;
+  }
+  if (typeof raw.pinned === "boolean") {
+    note.pinned = raw.pinned;
+  }
+
+  if (touched) note.updated = new Date().toISOString();
+  return note;
+}
