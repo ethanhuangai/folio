@@ -1,7 +1,10 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
 import { NextResponse } from "next/server";
 import type { Note } from "@/lib/types";
 import {
   applyPatch,
+  attachmentsDir,
   cleanTitle,
   mutateWorkspace,
   readWorkspace,
@@ -60,6 +63,8 @@ export async function POST(request: Request) {
         tags: [],
         pinned: false,
         attachments: [],
+        archived: false,
+        trashedAt: null,
         created: now,
         updated: now,
       };
@@ -68,6 +73,42 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(result.note, { status: result.created ? 201 : 200 });
+  } catch (cause) {
+    return storeError(cause);
+  }
+}
+
+export async function DELETE(request: Request) {
+  const id = new URL(request.url).searchParams.get("id") ?? "";
+  if (!id) return error("A note id is required.");
+
+  const attachmentPattern = /attachments\/([a-zA-Z0-9._-]+)/g;
+
+  try {
+    const result = await mutateWorkspace((workspace) => {
+      const index = workspace.notes.findIndex((note) => note.id === id);
+      if (index < 0) return null;
+      const [note] = workspace.notes.splice(index, 1);
+
+      const stillUsed = new Set<string>();
+      for (const other of workspace.notes) {
+        for (const attachment of other.attachments) stillUsed.add(attachment.file);
+        for (const match of other.content.matchAll(attachmentPattern)) stillUsed.add(match[1]);
+      }
+      const candidates = new Set<string>(note.attachments.map((item) => item.file));
+      for (const match of note.content.matchAll(attachmentPattern)) candidates.add(match[1]);
+
+      const files = [...candidates].filter(
+        (file) => !stillUsed.has(file) && /^[a-zA-Z0-9._-]+$/.test(file) && !file.startsWith("."),
+      );
+      return { files };
+    });
+
+    if (!result) return error("Note not found.", 404);
+    for (const file of result.files) {
+      await fs.rm(path.join(attachmentsDir(), file), { force: true }).catch(() => undefined);
+    }
+    return NextResponse.json({ ok: true });
   } catch (cause) {
     return storeError(cause);
   }

@@ -58,6 +58,8 @@ function safeNotes(raw: unknown): Note[] {
         : [],
       pinned: value.pinned === true,
       attachments: [],
+      archived: false,
+      trashedAt: null,
       created: "",
       updated: typeof value.updated === "string" ? value.updated : "",
     });

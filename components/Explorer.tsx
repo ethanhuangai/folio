@@ -1,25 +1,57 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { allTags } from "@/lib/tags";
 import type { Note, SortMode } from "@/lib/types";
 import {
+  ArchiveIcon,
   ChecklistIcon,
   ChevronDownIcon,
   NoteIcon,
   PinIcon,
   PlusIcon,
+  TrashIcon,
 } from "./icons";
 
 type Props = {
   notes: Note[];
   activeNoteId?: string;
   activeTag: string | null;
+  archivedCount: number;
+  trashCount: number;
   onTag: (tag: string | null) => void;
   onOpen: (id: string) => void;
   onCreateNote: () => void;
   onCreateTodo: () => void;
+  onOpenArchive: () => void;
+  onOpenTrash: () => void;
+  onTogglePin: (id: string, pinned: boolean) => void;
+  onArchive: (id: string) => void;
+  onTrash: (id: string) => void;
 };
+
+function ContextItem({
+  icon,
+  label,
+  onClick,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="folio-menu-item flex w-full items-center gap-2 px-2.5 py-[6px] text-left text-[12px] text-ink-300 transition-colors hover:bg-folio-hover2 hover:text-ink-100"
+    >
+      <span className="grid h-4 w-4 shrink-0 place-items-center text-ink-600">{icon}</span>
+      <span className="flex-1 truncate">{label}</span>
+    </button>
+  );
+}
 
 const SORT_KEY = "folio.sort.v1";
 const SORT_LABEL: Record<SortMode, string> = {
@@ -38,10 +70,12 @@ function NoteRow({
   note,
   active,
   onOpen,
+  onContextMenu,
 }: {
   note: Note;
   active: boolean;
   onOpen: (id: string) => void;
+  onContextMenu: (event: React.MouseEvent, note: Note) => void;
 }) {
   const openTasks = note.tasks.filter((task) => !task.done).length;
 
@@ -49,6 +83,7 @@ function NoteRow({
     <button
       type="button"
       onClick={() => onOpen(note.id)}
+      onContextMenu={(event) => onContextMenu(event, note)}
       title={note.title}
       aria-current={active ? "page" : undefined}
       className={`folio-note-row group flex h-[27px] w-full items-center gap-2 rounded-[3px] px-2 text-left text-[13px] transition-colors ${
@@ -85,12 +120,20 @@ export default function Explorer({
   notes,
   activeNoteId,
   activeTag,
+  archivedCount,
+  trashCount,
   onTag,
   onOpen,
   onCreateNote,
   onCreateTodo,
+  onOpenArchive,
+  onOpenTrash,
+  onTogglePin,
+  onArchive,
+  onTrash,
 }: Props) {
   const [sort, setSort] = useState<SortMode>("updated");
+  const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
 
   useEffect(() => {
     try {
@@ -111,6 +154,33 @@ export default function Explorer({
     } catch {
       // ignore
     }
+  };
+
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenu(null);
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("blur", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [menu]);
+
+  const openContextMenu = (event: React.MouseEvent, note: Note) => {
+    event.preventDefault();
+    const x = Math.max(4, Math.min(event.clientX, window.innerWidth - 190));
+    const y = Math.max(4, Math.min(event.clientY, window.innerHeight - 172));
+    setMenu({ note, x, y });
   };
 
   const tags = useMemo(() => allTags(notes), [notes]);
@@ -254,6 +324,7 @@ export default function Explorer({
                   note={note}
                   active={note.id === activeNoteId}
                   onOpen={onOpen}
+                  onContextMenu={openContextMenu}
                 />
               ))}
               {pages.length === 0 && !isEmptyFiltered ? (
@@ -273,6 +344,7 @@ export default function Explorer({
                   note={note}
                   active={note.id === activeNoteId}
                   onOpen={onOpen}
+                  onContextMenu={openContextMenu}
                 />
               ))}
               {todos.length === 0 && !isEmptyFiltered ? (
@@ -285,11 +357,78 @@ export default function Explorer({
         )}
       </div>
 
-      <div className="shrink-0 border-t border-folio-line px-3 py-[7px] text-[10.5px] text-ink-600">
-        {activeTag
-          ? `${visible.length} of ${notes.length} ${notes.length === 1 ? "file" : "files"} · local vault`
-          : `${notes.length} ${notes.length === 1 ? "file" : "files"} · local vault`}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-folio-line px-2.5 py-[5px] text-[10.5px] text-ink-600">
+        <span className="min-w-0 truncate">
+          {activeTag
+            ? `${visible.length} of ${notes.length} ${notes.length === 1 ? "file" : "files"}`
+            : `${notes.length} ${notes.length === 1 ? "file" : "files"}`}
+        </span>
+        <span className="flex shrink-0 items-center gap-0.5">
+          <button
+            type="button"
+            onClick={onOpenArchive}
+            title="Open Archive"
+            className="folio-press rounded-[3px] px-1 py-[2px] transition-colors hover:bg-folio-hover2 hover:text-ink-300"
+          >
+            Archive{archivedCount > 0 ? ` ${archivedCount}` : ""}
+          </button>
+          <button
+            type="button"
+            onClick={onOpenTrash}
+            title="Open Trash"
+            className="folio-press rounded-[3px] px-1 py-[2px] transition-colors hover:bg-folio-hover2 hover:text-ink-300"
+          >
+            Trash{trashCount > 0 ? ` ${trashCount}` : ""}
+          </button>
+        </span>
       </div>
+
+      {menu
+        ? createPortal(
+            <div
+              role="menu"
+              aria-label="Note actions"
+              style={{ left: menu.x, top: menu.y }}
+              onMouseDown={(event) => event.stopPropagation()}
+              className="folio-menu fixed z-[70] w-[184px] rounded-[4px] border border-ink-800 bg-folio-menu py-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+            >
+              <ContextItem
+                icon={<NoteIcon size={12} />}
+                label="Open"
+                onClick={() => {
+                  setMenu(null);
+                  onOpen(menu.note.id);
+                }}
+              />
+              <ContextItem
+                icon={<PinIcon size={12} />}
+                label={menu.note.pinned ? "Unpin note" : "Pin note"}
+                onClick={() => {
+                  setMenu(null);
+                  onTogglePin(menu.note.id, !menu.note.pinned);
+                }}
+              />
+              <div className="my-1 border-t border-folio-divide" />
+              <ContextItem
+                icon={<ArchiveIcon size={12} />}
+                label="Archive"
+                onClick={() => {
+                  setMenu(null);
+                  onArchive(menu.note.id);
+                }}
+              />
+              <ContextItem
+                icon={<TrashIcon size={12} />}
+                label="Move to Trash"
+                onClick={() => {
+                  setMenu(null);
+                  onTrash(menu.note.id);
+                }}
+              />
+            </div>,
+            document.body,
+          )
+        : null}
     </aside>
   );
 }

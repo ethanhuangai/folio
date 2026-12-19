@@ -10,6 +10,7 @@ import type { Attachment, Note, SaveState } from "@/lib/types";
 import Markdown from "./Markdown";
 import TaskList from "./TaskList";
 import {
+  ArchiveIcon,
   BookIcon,
   CheckIcon,
   CloseIcon,
@@ -20,6 +21,7 @@ import {
   MoreIcon,
   PencilIcon,
   PinIcon,
+  TrashIcon,
 } from "./icons";
 
 export const DOC_SIZES = [14, 15.5, 17, 18.5] as const;
@@ -41,6 +43,8 @@ type Props = {
   onDocSize: (size: number) => void;
   typewriter: boolean;
   focus: boolean;
+  onToggleArchive: () => void;
+  onTrash: () => void;
 };
 
 /** Remove every markdown reference to one local attachment from the note body. */
@@ -170,6 +174,8 @@ export default function Editor({
   onDocSize,
   typewriter,
   focus,
+  onToggleArchive,
+  onTrash,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
@@ -519,6 +525,23 @@ export default function Editor({
                       onClick={() => {
                         setMenuOpen(false);
                         exportMarkdown();
+                      }}
+                    />
+                    <div className="my-1 border-t border-folio-divide" />
+                    <MenuItem
+                      icon={<ArchiveIcon size={12} />}
+                      label={note.archived ? "Unarchive note" : "Archive note"}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onToggleArchive();
+                      }}
+                    />
+                    <MenuItem
+                      icon={<TrashIcon size={12} />}
+                      label="Delete note"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onTrash();
                       }}
                     />
                     <div className="my-1 border-t border-folio-divide" />

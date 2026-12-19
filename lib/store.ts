@@ -71,6 +71,11 @@ function normalizeNote(value: unknown): Note | null {
     tags: normalizeTags(raw.tags),
     pinned: raw.pinned === true,
     attachments: normalizeAttachmentList(raw.attachments),
+    archived: raw.archived === true,
+    trashedAt:
+      typeof raw.trashedAt === "string" && Number.isFinite(Date.parse(raw.trashedAt))
+        ? raw.trashedAt
+        : null,
     created: typeof raw.created === "string" ? raw.created : new Date().toISOString(),
     updated: typeof raw.updated === "string" ? raw.updated : new Date().toISOString(),
   };
@@ -82,6 +87,20 @@ function normalizeWorkspace(value: unknown): Workspace {
   const notes = Array.isArray(raw.notes) ? raw.notes : [];
   return {
     notes: notes.map(normalizeNote).filter((note): note is Note => note !== null),
+  };
+}
+
+const TRASH_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Trash keeps a note for 30 days. Expired notes are dropped from the workspace. */
+function pruneExpiredTrash(workspace: Workspace): Workspace {
+  const now = Date.now();
+  return {
+    notes: workspace.notes.filter((note) => {
+      if (!note.trashedAt) return true;
+      const at = Date.parse(note.trashedAt);
+      return Number.isNaN(at) || now - at < TRASH_RETENTION_MS;
+    }),
   };
 }
 
@@ -102,7 +121,7 @@ async function readFile(): Promise<Workspace> {
   } catch {
     throw new Error("data/workspace.json is not valid JSON. Fix the file, then try again.");
   }
-  return normalizeWorkspace(parsed);
+  return pruneExpiredTrash(normalizeWorkspace(parsed));
 }
 
 /** Write to a temp file first, then swap it in, so a crash cannot leave half a file. */
@@ -186,6 +205,14 @@ export function applyPatch(note: Note, patch: unknown): Note {
   }
   if (Array.isArray(raw.attachments)) {
     note.attachments = normalizeAttachmentList(raw.attachments);
+  }
+  if (typeof raw.archived === "boolean") {
+    note.archived = raw.archived;
+  }
+  if (raw.trashedAt === null) {
+    note.trashedAt = null;
+  } else if (typeof raw.trashedAt === "string" && Number.isFinite(Date.parse(raw.trashedAt))) {
+    note.trashedAt = raw.trashedAt;
   }
 
   if (touched) note.updated = new Date().toISOString();

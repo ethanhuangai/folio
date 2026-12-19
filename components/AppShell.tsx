@@ -5,6 +5,7 @@ import { copyText, downloadMarkdown, noteToMarkdown } from "@/lib/export";
 import { findNoteByTitle } from "@/lib/links";
 import { DEFAULT_TEMPLATES, type NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, Note, SaveState, Task } from "@/lib/types";
+import { isActive, isArchived, isTrashed } from "@/lib/vault";
 import AIBuddy from "./AIBuddy";
 import Editor, { DOC_SIZES } from "./Editor";
 import Explorer from "./Explorer";
@@ -15,6 +16,7 @@ import QuickSearch, { type CommandItem } from "./QuickSearch";
 import Ribbon from "./Ribbon";
 import Settings from "./Settings";
 import TabBar from "./TabBar";
+import VaultDialog from "./VaultDialog";
 
 type Tab = {
   key: string;
@@ -94,9 +96,12 @@ export default function AppShell() {
   const [searchMode, setSearchMode] = useState<SearchMode>("search");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [vaultKind, setVaultKind] = useState<"archive" | "trash">("archive");
   const searchMounted = usePresence(searchOpen, MODAL_EXIT_MS);
   const captureMounted = usePresence(captureOpen, MODAL_EXIT_MS);
   const settingsMounted = usePresence(settingsOpen, MODAL_EXIT_MS);
+  const vaultMounted = usePresence(vaultOpen, MODAL_EXIT_MS);
   const [style, setStyle] = useState<FolioStyle>(() =>
     typeof window === "undefined" ? "default" : readAppearance().style,
   );
@@ -155,10 +160,11 @@ export default function AppShell() {
         if (!alive) return;
 
         setNotes(loaded);
+        const available = loaded.filter(isActive);
         const first =
-          loaded.find((note) => note.id === "daily-plan") ??
-          loaded.find((note) => note.pinned) ??
-          loaded[0];
+          available.find((note) => note.id === "daily-plan") ??
+          available.find((note) => note.pinned) ??
+          available[0];
         if (first) {
           setTabs([{ key: `note:${first.id}`, kind: "note", noteId: first.id }]);
           setActiveKey(`note:${first.id}`);
@@ -276,6 +282,8 @@ export default function AppShell() {
             tasks: note.tasks,
             tags: note.tags,
             pinned: note.pinned,
+            archived: note.archived,
+            trashedAt: note.trashedAt,
           },
         }),
         keepalive,
@@ -296,7 +304,9 @@ export default function AppShell() {
 
   const patchNote = useCallback(
     (id: string, patch: Partial<Note>) => {
-      const touchesContent = Object.keys(patch).some((key) => key !== "pinned");
+      const touchesContent = Object.keys(patch).some(
+        (key) => key !== "pinned" && key !== "archived" && key !== "trashedAt",
+      );
       setNotes((current) =>
         current.map((note) =>
           note.id === id
@@ -483,7 +493,7 @@ export default function AppShell() {
       if (!clean) return "Write something first.";
 
       try {
-        let inbox = findNoteByTitle(notesRef.current, "Inbox");
+        let inbox = findNoteByTitle(notesRef.current.filter(isActive), "Inbox");
 
         if (!inbox) {
           const createResponse = await fetch("/api/workspace", {
@@ -565,6 +575,99 @@ export default function AppShell() {
     const id = activeKey.slice(5);
     return notes.find((note) => note.id === id) ?? null;
   }, [activeKey, notes]);
+
+  const activeNotes = useMemo(() => notes.filter(isActive), [notes]);
+  const archivedNotes = useMemo(
+    () =>
+      notes
+        .filter(isArchived)
+        .sort((a, b) => (Date.parse(b.updated) || 0) - (Date.parse(a.updated) || 0)),
+    [notes],
+  );
+  const trashedNotes = useMemo(
+    () =>
+      notes
+        .filter(isTrashed)
+        .sort((a, b) => (Date.parse(b.trashedAt ?? "") || 0) - (Date.parse(a.trashedAt ?? "") || 0)),
+    [notes],
+  );
+
+  const closeNoteTab = useCallback(
+    (id: string) => {
+      const key = `note:${id}`;
+      if (tabsRef.current.some((tab) => tab.key === key)) closeTab(key);
+    },
+    [closeTab],
+  );
+
+  const toggleArchive = useCallback(
+    (id: string) => {
+      const note = notesRef.current.find((candidate) => candidate.id === id);
+      if (!note) return;
+      if (note.archived) {
+        patchNote(id, { archived: false });
+        showToast("Note restored from Archive.");
+      } else {
+        patchNote(id, { archived: true });
+        closeNoteTab(id);
+        showToast("Note archived.");
+      }
+    },
+    [closeNoteTab, patchNote, showToast],
+  );
+
+  const trashNote = useCallback(
+    (id: string) => {
+      patchNote(id, { trashedAt: new Date().toISOString() });
+      closeNoteTab(id);
+      showToast("Note moved to Trash.");
+    },
+    [closeNoteTab, patchNote, showToast],
+  );
+
+  const restoreNote = useCallback(
+    (id: string) => {
+      patchNote(id, { trashedAt: null });
+      showToast("Note restored.");
+    },
+    [patchNote, showToast],
+  );
+
+  const deleteForever = useCallback(
+    async (id: string) => {
+      const timer = saveTimers.current[id];
+      if (timer) {
+        clearTimeout(timer);
+        delete saveTimers.current[id];
+      }
+      dirtyRef.current.delete(id);
+      delete saveSeq.current[id];
+      try {
+        const response = await fetch(
+          `/api/workspace?id=${encodeURIComponent(id)}&purge=1`,
+          { method: "DELETE" },
+        );
+        if (!response.ok) throw new Error("delete failed");
+        setNotes((current) => current.filter((note) => note.id !== id));
+        setSaveStates((current) => {
+          if (!(id in current)) return current;
+          const next = { ...current };
+          delete next[id];
+          return next;
+        });
+        closeNoteTab(id);
+        showToast("Note deleted forever.");
+      } catch {
+        setNotice("Could not delete the note. Check that data/workspace.json is writable.");
+      }
+    },
+    [closeNoteTab, showToast],
+  );
+
+  const openVault = useCallback((kind: "archive" | "trash") => {
+    setVaultKind(kind);
+    setVaultOpen(true);
+  }, []);
 
   const inFocus = focusMode && Boolean(activeNote);
 
@@ -658,7 +761,7 @@ export default function AppShell() {
   // Global shortcuts. Modals handle their own keys first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (searchOpen || captureOpen || settingsOpen) return;
+      if (searchOpen || captureOpen || settingsOpen || vaultOpen) return;
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
 
@@ -728,7 +831,7 @@ export default function AppShell() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, captureOpen, settingsOpen, activeNote, focusMode, saveNow, toggleFocus, createNote]);
+  }, [searchOpen, captureOpen, settingsOpen, vaultOpen, activeNote, focusMode, saveNow, toggleFocus, createNote]);
 
   const commands: CommandItem[] = [
     { id: "new-note", label: "New note", hint: "Alt+N", run: () => void createNote("note") },
@@ -785,6 +888,16 @@ export default function AppShell() {
         run: () => patchNote(activeNote.id, { pinned: !activeNote.pinned }),
       },
       {
+        id: "archive",
+        label: activeNote.archived ? "Unarchive current note" : "Archive current note",
+        run: () => toggleArchive(activeNote.id),
+      },
+      {
+        id: "delete",
+        label: "Delete current note (move to Trash)",
+        run: () => trashNote(activeNote.id),
+      },
+      {
         id: "rename",
         label: "Rename current note",
         hint: "F2",
@@ -827,6 +940,16 @@ export default function AppShell() {
       id: "text-down",
       label: "Decrease text size",
       run: () => changeDocSize(stepDocSize(docSize, -1)),
+    },
+    {
+      id: "open-archive",
+      label: "Open Archive",
+      run: () => openVault("archive"),
+    },
+    {
+      id: "open-trash",
+      label: "Open Trash",
+      run: () => openVault("trash"),
     },
     {
       id: "settings",
@@ -876,6 +999,8 @@ export default function AppShell() {
       onDocSize={changeDocSize}
       typewriter={typewriter}
       focus={inFocus}
+      onToggleArchive={() => toggleArchive(activeNote.id)}
+      onTrash={() => trashNote(activeNote.id)}
     />
   ) : null;
 
@@ -937,13 +1062,20 @@ export default function AppShell() {
             inert={explorerHidden}
           >
             <Explorer
-              notes={notes}
+              notes={activeNotes}
               activeNoteId={activeNote?.id}
               activeTag={activeTag}
+              archivedCount={archivedNotes.length}
+              trashCount={trashedNotes.length}
               onTag={setActiveTag}
               onOpen={openNote}
               onCreateNote={() => void createNote("note")}
               onCreateTodo={() => void createNote("todo")}
+              onOpenArchive={() => openVault("archive")}
+              onOpenTrash={() => openVault("trash")}
+              onTogglePin={(id, pinned) => patchNote(id, { pinned })}
+              onArchive={toggleArchive}
+              onTrash={trashNote}
             />
           </div>
 
@@ -961,7 +1093,7 @@ export default function AppShell() {
               <main className="min-w-0 flex-1 overflow-hidden">
                 {activeKey === GRAPH_KEY ? (
                   <GraphView
-                    notes={notes}
+                    notes={activeNotes}
                     activeNoteId={activeNote?.id}
                     onOpenNote={openNote}
                     onOpenTitle={openByTitle}
@@ -1014,7 +1146,7 @@ export default function AppShell() {
                 inert={aiHidden}
               >
                 <AIBuddy
-                  notes={notes}
+                  notes={activeNotes}
                   activeNote={activeNote}
                   open={aiOpen}
                   onClose={() => setAiOpen(false)}
@@ -1040,7 +1172,7 @@ export default function AppShell() {
 
       {searchMounted ? (
         <QuickSearch
-          notes={notes}
+          notes={activeNotes}
           commands={commands}
           initialMode={searchMode}
           closing={!searchOpen}
@@ -1070,6 +1202,18 @@ export default function AppShell() {
           onMode={(next) => changeAppearance({ mode: next })}
           onTemplatesChange={changeTemplates}
           onClose={() => setSettingsOpen(false)}
+        />
+      ) : null}
+
+      {vaultMounted ? (
+        <VaultDialog
+          kind={vaultKind}
+          notes={vaultKind === "archive" ? archivedNotes : trashedNotes}
+          closing={!vaultOpen}
+          onClose={() => setVaultOpen(false)}
+          onRestore={vaultKind === "archive" ? toggleArchive : restoreNote}
+          onDelete={vaultKind === "archive" ? trashNote : undefined}
+          onDeleteForever={vaultKind === "trash" ? (id) => void deleteForever(id) : undefined}
         />
       ) : null}
 

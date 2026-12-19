@@ -25,6 +25,9 @@ export type Note = {
   tags: string[];
   pinned: boolean;
   attachments: Attachment[];
+  archived: boolean;
+  /** Set when the note is in Trash. Empty for every other note. */
+  trashedAt: string | null;
   created: string;
   updated: string;
 };
