@@ -11,6 +11,7 @@ import Editor, { DOC_SIZES } from "./Editor";
 import Explorer from "./Explorer";
 import GraphView from "./GraphView";
 import LoadingScreen from "./LoadingScreen";
+import PrintSheet from "./PrintSheet";
 import QuickCapture from "./QuickCapture";
 import QuickSearch, { type CommandItem } from "./QuickSearch";
 import Ribbon from "./Ribbon";
@@ -669,6 +670,10 @@ export default function AppShell() {
     setVaultOpen(true);
   }, []);
 
+  const printNote = useCallback(() => {
+    window.print();
+  }, []);
+
   const inFocus = focusMode && Boolean(activeNote);
 
   useEffect(() => {
@@ -911,6 +916,11 @@ export default function AppShell() {
           }),
       },
       {
+        id: "print",
+        label: "Print or save current note as PDF",
+        run: printNote,
+      },
+      {
         id: "copy",
         label: "Copy current note as Markdown",
         run: () => {
@@ -1001,6 +1011,7 @@ export default function AppShell() {
       focus={inFocus}
       onToggleArchive={() => toggleArchive(activeNote.id)}
       onTrash={() => trashNote(activeNote.id)}
+      onPrint={printNote}
     />
   ) : null;
 
@@ -1204,6 +1215,8 @@ export default function AppShell() {
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
+
+      {activeNote ? <PrintSheet note={activeNote} notes={notes} /> : null}
 
       {vaultMounted ? (
         <VaultDialog

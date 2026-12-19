@@ -1955,3 +1955,301 @@ textarea:focus-visible {
     opacity: 0.7;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Print sheet: one clean paper layout for the open note or todo list.
+   Hidden on screen. The browser print dialog shows only .folio-print-root,
+   with the Folded F mark and the purple accent on white paper.
+   --------------------------------------------------------------------------- */
+
+.folio-print-root {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm 15mm;
+  }
+
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  body > :not(.folio-print-root) {
+    display: none !important;
+  }
+
+  .folio-print-root {
+    display: block !important;
+    color: #27272a;
+    background: #ffffff;
+    font-size: 11.5pt;
+    line-height: 1.65;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .folio-print-header {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-bottom: 18px;
+    padding-bottom: 10px;
+    border-bottom: 1.5px solid #7c3aed;
+  }
+
+  .folio-print-header img {
+    display: block;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+  }
+
+  .folio-print-brand {
+    font-size: 10pt;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #18181b;
+  }
+
+  .folio-print-header-right {
+    margin-left: auto;
+    font-size: 8.5pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #71717a;
+  }
+
+  .folio-print-title {
+    margin: 0 0 4px;
+    font-size: 21pt;
+    font-weight: 650;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: #111113;
+  }
+
+  .folio-print-meta {
+    margin-bottom: 3px;
+    font-size: 9pt;
+    color: #71717a;
+  }
+
+  .folio-print-tags {
+    margin-bottom: 16px;
+    font-size: 9pt;
+    color: #7c3aed;
+  }
+
+  .folio-print-body {
+    color: #27272a;
+  }
+
+  .folio-print-h2,
+  .folio-print-h3,
+  .folio-print-h4 {
+    color: #111113;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    break-after: avoid;
+  }
+
+  .folio-print-h2 {
+    margin: 18px 0 6px;
+    font-size: 14pt;
+    line-height: 1.3;
+  }
+
+  .folio-print-h3 {
+    margin: 14px 0 4px;
+    font-size: 12pt;
+    line-height: 1.35;
+  }
+
+  .folio-print-h4 {
+    margin: 12px 0 4px;
+    font-size: 10.5pt;
+    line-height: 1.4;
+  }
+
+  .folio-print-content > :first-child {
+    margin-top: 0;
+  }
+
+  .folio-print-p {
+    margin: 0 0 9px;
+  }
+
+  .folio-print-body strong {
+    color: #111113;
+    font-weight: 650;
+  }
+
+  .folio-print-body a {
+    color: #7c3aed;
+    text-decoration: underline;
+  }
+
+  .folio-print-body code {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: #f4f4f5 !important;
+    color: #3f3f46 !important;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 0.86em;
+  }
+
+  .folio-print-code {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border: 1px solid #e4e4e7;
+    border-radius: 4px;
+    background: #f4f4f5 !important;
+    color: #27272a !important;
+    overflow: visible;
+    white-space: pre-wrap;
+    word-break: break-word;
+    break-inside: avoid;
+    font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 9.5pt;
+    line-height: 1.55;
+  }
+
+  .folio-print-code code {
+    padding: 0;
+    background: transparent !important;
+    font-size: inherit;
+  }
+
+  .folio-print-quote {
+    margin: 10px 0;
+    padding: 2px 0 2px 12px;
+    border-left: 2.5px solid #7c3aed;
+    color: #52525b;
+  }
+
+  .folio-print-hr {
+    margin: 16px 0;
+    border: 0;
+    border-top: 1px solid #e4e4e7;
+  }
+
+  .folio-print-list,
+  .folio-print-task-list {
+    margin: 8px 0 10px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .folio-print-list-item,
+  .folio-print-task {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 0 0 5px;
+  }
+
+  .folio-print-check {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 12px;
+    width: 12px;
+    height: 12px;
+    margin-top: 4px;
+    border: 1.5px solid #a1a1aa;
+    border-radius: 3px;
+    color: transparent;
+  }
+
+  .folio-print-check.is-checked {
+    border-color: #7c3aed;
+    background: #7c3aed;
+    color: #ffffff;
+  }
+
+  .folio-print-bullet {
+    flex: 0 0 4px;
+    width: 4px;
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: #a1a1aa;
+  }
+
+  .folio-print-num {
+    margin-right: 1px;
+    color: #71717a;
+  }
+
+  .folio-print-done {
+    color: #71717a;
+    text-decoration: line-through;
+  }
+
+  .folio-print-wikilink {
+    color: #52525b;
+  }
+
+  .folio-print-image {
+    display: block;
+    margin: 10px 0;
+    break-inside: avoid;
+  }
+
+  .folio-print-image img {
+    display: block;
+    max-width: 100%;
+    max-height: 115mm;
+    border: 1px solid #e4e4e7;
+    border-radius: 4px;
+  }
+
+  .folio-print-file {
+    display: inline-block;
+    padding: 2px 8px;
+    border: 1px solid #e4e4e7;
+    border-radius: 4px;
+    color: #3f3f46;
+    font-size: 10pt;
+  }
+
+  .folio-print-tasks {
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid #e4e4e7;
+  }
+
+  .folio-print-tasks-title {
+    margin: 0 0 8px;
+    font-size: 9pt;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #71717a;
+  }
+
+  .folio-print-task {
+    font-size: 10.5pt;
+    color: #27272a;
+  }
+
+  .folio-print-task.is-done {
+    color: #71717a;
+    text-decoration: line-through;
+  }
+
+  .folio-print-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 8px;
+    border-top: 1px solid #e4e4e7;
+    color: #a1a1aa;
+    font-size: 8.5pt;
+  }
+}

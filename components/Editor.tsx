@@ -21,6 +21,7 @@ import {
   MoreIcon,
   PencilIcon,
   PinIcon,
+  PrinterIcon,
   TrashIcon,
 } from "./icons";
 
@@ -45,6 +46,7 @@ type Props = {
   focus: boolean;
   onToggleArchive: () => void;
   onTrash: () => void;
+  onPrint: () => void;
 };
 
 /** Remove every markdown reference to one local attachment from the note body. */
@@ -176,6 +178,7 @@ export default function Editor({
   focus,
   onToggleArchive,
   onTrash,
+  onPrint,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
@@ -525,6 +528,14 @@ export default function Editor({
                       onClick={() => {
                         setMenuOpen(false);
                         exportMarkdown();
+                      }}
+                    />
+                    <MenuItem
+                      icon={<PrinterIcon size={12} />}
+                      label="Print or save PDF"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        onPrint();
                       }}
                     />
                     <div className="my-1 border-t border-folio-divide" />
