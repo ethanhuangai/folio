@@ -4,13 +4,21 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] — 2026-12-19
+
+A small polish release before Folio goes public.
 
 ### Added
 
 - Settings has a quiet **Commands and controls** button. It opens a read-only, scrollable list of every keyboard shortcut and command in the app, grouped by area (General, Search and navigation, Notes, Editing, AI Buddy). Close it with the close button, Esc or a click outside.
 - `components/CommandsDialog.tsx`.
 - README mentions the commands and controls list.
+
+### Changed
+
+- README look screenshots retaken for 1.1 with the current explorer footer: "4 files" plus small Archive and Trash links.
+- README Status now describes the public source release. The requirement is Node.js 20.9 or newer, and the Environment section links to where to get a Gemini API key.
+- Repository links point to `ethanhuangai/folio`; `LICENSE` uses Ethan Huang, and `package.json` lists the repository, homepage and issue tracker.
 
 ## [1.1.0] — 2026-12-19
 
@@ -31,6 +39,7 @@ A quiet feature pass: attachments, templates, Trash and Archive, and print.
 - Backup: copy the `data/` folder to keep notes, attachments and templates together.
 - README updated for the new features, storage layout and project structure.
 
+[1.2.0]: https://github.com/ethanhuangai/folio/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ethanhuangai/folio/releases/tag/v1.1.0
 
 ## [1.0.0] — 2026-12-18

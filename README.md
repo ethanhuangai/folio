@@ -76,7 +76,7 @@ Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls*
 
 ## Getting started
 
-Requirements: Node.js 20 or newer. A Gemini API key is optional and only needed for AI Buddy.
+Requirements: Node.js 20.9 or newer. A Gemini API key is optional and only needed for AI Buddy.
 
 ```bash
 npm install
@@ -91,6 +91,8 @@ Open http://localhost:3000.
 | Variable | Required | Purpose |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | No | Auth for AI Buddy (`app/api/ai`). Without it, notes, tasks, search, graph and the four looks still work. |
+
+Get a key at https://aistudio.google.com/apikey and paste it into `.env.local` as `GEMINI_API_KEY=...`, then restart the app.
 
 ### Your data
 
@@ -136,7 +138,7 @@ The brand mark is the Folded F: a white F with a small violet square, set on a d
 
 ## Status
 
-This is a private repository. It is shared for personal use and is not published as a public download.
+Folio is an open-source project under the MIT License. It runs on your computer as a local-first app. There is no hosted version.
 
 ## License
 
