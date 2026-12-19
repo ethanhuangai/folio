@@ -41,6 +41,7 @@ export async function POST(request: Request) {
   const raw = (body ?? {}) as Record<string, unknown>;
   const title = cleanTitle(raw.title, "Untitled");
   const type: Note["type"] = raw.type === "todo" ? "todo" : "note";
+  const content = typeof raw.content === "string" ? raw.content.slice(0, 200000) : "";
 
   try {
     const result = await mutateWorkspace((workspace) => {
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
         id: uniqueId(workspace, title),
         title,
         type,
-        content: "",
+        content,
         tasks: [],
         tags: [],
         pinned: false,

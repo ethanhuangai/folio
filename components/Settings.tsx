@@ -1,15 +1,18 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import type { FolioMode, FolioStyle } from "@/lib/types";
-import { CheckIcon, CloseIcon, SettingsIcon } from "./icons";
+import { useEffect, useRef, useState } from "react";
+import type { NoteTemplate } from "@/lib/templates";
+import type { FolioMode, FolioStyle, NoteType } from "@/lib/types";
+import { CheckIcon, ChecklistIcon, CloseIcon, NoteIcon, SettingsIcon } from "./icons";
 
 type Props = {
   closing?: boolean;
   style: FolioStyle;
   mode: FolioMode;
+  templates: NoteTemplate[];
   onStyle: (style: FolioStyle) => void;
   onMode: (mode: FolioMode) => void;
+  onTemplatesChange: (templates: NoteTemplate[]) => void;
   onClose: () => void;
 };
 
@@ -22,6 +25,8 @@ const MODES: { id: FolioMode; name: string; description: string }[] = [
   { id: "dark", name: "Dark", description: "Deep and quiet." },
   { id: "light", name: "Light", description: "Clean and bright." },
 ];
+
+const NEW_TEMPLATE = "__new__";
 
 /** Small swatch that shows one of the four looks: Default/Glass x Dark/Light. */
 function LookPreview({ style, mode }: { style: FolioStyle; mode: FolioMode }) {
@@ -129,9 +134,23 @@ function OptionCard({ radioName, value, selected, onChange, preview, name, descr
   );
 }
 
-export default function Settings({ closing = false, style, mode, onStyle, onMode, onClose }: Props) {
+export default function Settings({
+  closing = false,
+  style,
+  mode,
+  templates,
+  onStyle,
+  onMode,
+  onTemplatesChange,
+  onClose,
+}: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draftName, setDraftName] = useState("");
+  const [draftType, setDraftType] = useState<NoteType>("note");
+  const [draftContent, setDraftContent] = useState("");
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -144,13 +163,19 @@ export default function Settings({ closing = false, style, mode, onStyle, onMode
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || closing) return;
+      if (editingId !== null) {
+        event.preventDefault();
+        event.stopPropagation();
+        setEditingId(null);
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closing, onClose]);
+  }, [closing, editingId, onClose]);
 
   // Keep Tab inside the dialog while it is open.
   const keepFocusInside = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -158,7 +183,9 @@ export default function Settings({ closing = false, style, mode, onStyle, onMode
     const root = dialogRef.current;
     if (!root) return;
     const nodes = Array.from(
-      root.querySelectorAll<HTMLElement>('button:not([disabled]), input[type="radio"]:checked'),
+      root.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), input[type="radio"]:checked, input:not([type="radio"]):not([disabled]), textarea:not([disabled]), select:not([disabled])',
+      ),
     );
     if (nodes.length === 0) return;
     const first = nodes[0];
@@ -172,10 +199,46 @@ export default function Settings({ closing = false, style, mode, onStyle, onMode
     }
   };
 
+  const startNewTemplate = () => {
+    setEditingId(NEW_TEMPLATE);
+    setDraftName("");
+    setDraftType("note");
+    setDraftContent("");
+  };
+
+  const startEditTemplate = (template: NoteTemplate) => {
+    setEditingId(template.id);
+    setDraftName(template.name);
+    setDraftType(template.type);
+    setDraftContent(template.content);
+  };
+
+  const saveTemplate = () => {
+    const name = draftName.trim().slice(0, 80);
+    if (!name) return;
+    const content = draftContent.slice(0, 20000);
+    if (editingId === NEW_TEMPLATE) {
+      const id = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      onTemplatesChange([...templates, { id, name, type: draftType, content }]);
+    } else if (editingId) {
+      onTemplatesChange(
+        templates.map((template) =>
+          template.id === editingId ? { ...template, name, type: draftType, content } : template,
+        ),
+      );
+    }
+    setEditingId(null);
+  };
+
+  const deleteTemplate = (template: NoteTemplate) => {
+    onTemplatesChange(templates.filter((item) => item.id !== template.id));
+    if (editingId === template.id) setEditingId(null);
+  };
+
   return (
     <div
       data-state={closing ? "closing" : "open"}
-      className="folio-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[14vh]"
+      className="folio-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[10vh]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !closing) onClose();
       }}
@@ -186,9 +249,9 @@ export default function Settings({ closing = false, style, mode, onStyle, onMode
         aria-modal="true"
         aria-labelledby="folio-settings-title"
         onKeyDown={keepFocusInside}
-        className="folio-settings folio-dialog folio-glass w-full max-w-[420px] overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+        className="folio-settings folio-dialog folio-glass flex max-h-[84vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
       >
-        <header className="flex h-11 items-center justify-between border-b border-folio-line pl-4 pr-2">
+        <header className="flex h-11 shrink-0 items-center justify-between border-b border-folio-line pl-4 pr-2">
           <div className="flex items-center gap-2">
             <SettingsIcon size={14} className="text-ink-500" />
             <h2 id="folio-settings-title" className="text-[12.5px] font-medium text-ink-100">
@@ -209,7 +272,7 @@ export default function Settings({ closing = false, style, mode, onStyle, onMode
           </button>
         </header>
 
-        <div className="px-4 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           <fieldset>
             <legend className="mb-1 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
               Appearance
@@ -258,9 +321,136 @@ export default function Settings({ closing = false, style, mode, onStyle, onMode
               </div>
             </fieldset>
           </fieldset>
+
+          <section className="mt-5 border-t border-folio-line pt-4">
+            <div className="mb-1 flex items-center justify-between">
+              <h3 className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
+                Templates
+              </h3>
+              {editingId === null ? (
+                <button
+                  type="button"
+                  onClick={startNewTemplate}
+                  className="folio-press rounded-[3px] px-1.5 py-[2px] text-[10.5px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
+                >
+                  New template
+                </button>
+              ) : null}
+            </div>
+            <p className="mb-2.5 text-[11.5px] leading-relaxed text-ink-500">
+              Use a template from the command palette or quick capture.
+            </p>
+
+            {editingId !== null ? (
+              <div className="rounded-[4px] border border-ink-800 p-2.5">
+                <label className="block text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
+                  Name
+                  <input
+                    value={draftName}
+                    onChange={(event) => setDraftName(event.target.value)}
+                    maxLength={80}
+                    placeholder="Template name"
+                    spellCheck={false}
+                    className="mt-1 block w-full rounded-[3px] border border-ink-800 bg-folio-sunken px-2 py-1.5 text-[12px] font-normal normal-case tracking-normal text-ink-200 outline-none placeholder:text-ink-600 focus:border-[#a78bfa]"
+                  />
+                </label>
+
+                <div className="mt-2.5 flex items-center gap-2">
+                  <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
+                    Type
+                  </span>
+                  <div className="flex items-center gap-1" role="group" aria-label="Template type">
+                    {(["note", "todo"] as NoteType[]).map((entry) => (
+                      <button
+                        key={entry}
+                        type="button"
+                        aria-pressed={draftType === entry}
+                        onClick={() => setDraftType(entry)}
+                        className={`folio-press rounded-[3px] px-2 py-[3px] text-[11px] transition-colors ${
+                          draftType === entry
+                            ? "bg-folio-strong text-ink-100"
+                            : "text-ink-500 hover:bg-folio-hover hover:text-ink-300"
+                        }`}
+                      >
+                        {entry === "note" ? "Note" : "Todo list"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="mt-2.5 block text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
+                  Starting text
+                  <textarea
+                    value={draftContent}
+                    onChange={(event) => setDraftContent(event.target.value)}
+                    rows={7}
+                    placeholder="Markdown for the new note…"
+                    spellCheck={false}
+                    className="mt-1 block w-full resize-y rounded-[3px] border border-ink-800 bg-folio-sunken px-2 py-1.5 font-mono text-[11.5px] font-normal normal-case leading-relaxed tracking-normal text-ink-300 outline-none placeholder:text-ink-600 focus:border-[#a78bfa]"
+                  />
+                </label>
+
+                <div className="mt-2.5 flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="folio-press rounded-[3px] px-2 py-[4px] text-[11.5px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!draftName.trim()}
+                    onClick={saveTemplate}
+                    className="folio-primary-pill folio-press rounded-[3px] bg-folio-raise px-2.5 py-[4px] text-[11.5px] text-ink-200 hover:bg-ink-800 disabled:opacity-40 disabled:hover:bg-folio-raise"
+                  >
+                    Save template
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-[1px]">
+                {templates.map((template) => (
+                  <li
+                    key={template.id}
+                    className="flex items-center gap-2 rounded-[3px] px-1.5 py-[5px] transition-colors hover:bg-folio-hover"
+                  >
+                    {template.type === "todo" ? (
+                      <ChecklistIcon size={13} className="shrink-0 text-ink-600" />
+                    ) : (
+                      <NoteIcon size={13} className="shrink-0 text-ink-600" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate text-[12px] text-ink-300">
+                      {template.name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => startEditTemplate(template)}
+                      className="folio-press rounded-[3px] px-1.5 py-[2px] text-[10.5px] text-ink-500 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Delete template ${template.name}`}
+                      onClick={() => deleteTemplate(template)}
+                      className="folio-press rounded-[3px] px-1.5 py-[2px] text-[10.5px] text-ink-600 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
+                    >
+                      Delete
+                    </button>
+                  </li>
+                ))}
+                {templates.length === 0 ? (
+                  <li className="px-1.5 py-1 text-[11.5px] text-ink-600">
+                    No templates. Add one to start notes faster.
+                  </li>
+                ) : null}
+              </ul>
+            )}
+          </section>
         </div>
 
-        <footer className="flex items-center justify-between gap-3 border-t border-folio-line px-4 py-2 text-[10.5px] text-ink-600">
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-folio-line px-4 py-2 text-[10.5px] text-ink-600">
           <span>Ctrl+, opens settings</span>
           <span>Esc closes</span>
         </footer>

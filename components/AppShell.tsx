@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { copyText, downloadMarkdown, noteToMarkdown } from "@/lib/export";
 import { findNoteByTitle } from "@/lib/links";
+import { DEFAULT_TEMPLATES, type NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, Note, SaveState, Task } from "@/lib/types";
 import AIBuddy from "./AIBuddy";
 import Editor, { DOC_SIZES } from "./Editor";
@@ -84,6 +85,7 @@ export default function AppShell() {
   const [attempt, setAttempt] = useState(0);
 
   const [notes, setNotes] = useState<Note[]>([]);
+  const [templates, setTemplates] = useState<NoteTemplate[]>(DEFAULT_TEMPLATES);
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeKey, setActiveKey] = useState("");
   const [explorerOpen, setExplorerOpen] = useState(true);
@@ -186,6 +188,20 @@ export default function AppShell() {
       if (fadeTimer) clearTimeout(fadeTimer);
     };
   }, [attempt]);
+
+  // Templates are optional: the defaults in code work if the file cannot be read.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/templates", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { templates?: NoteTemplate[] } | null) => {
+        if (alive && data && Array.isArray(data.templates)) setTemplates(data.templates);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Restore quiet reading preferences.
   useEffect(() => {
@@ -388,7 +404,7 @@ export default function AppShell() {
   }, []);
 
   const createNote = useCallback(
-    async (type: "note" | "todo", title?: string) => {
+    async (type: "note" | "todo", title?: string, content?: string) => {
       const base = title?.trim() || (type === "todo" ? "Untitled Todo" : "Untitled");
       const taken = new Set(notesRef.current.map((note) => note.title.toLowerCase()));
       let candidate = base;
@@ -402,7 +418,7 @@ export default function AppShell() {
         const response = await fetch("/api/workspace", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ title: candidate, type }),
+          body: JSON.stringify({ title: candidate, type, content: content ?? "" }),
         });
         if (!response.ok) throw new Error("create failed");
         const created = (await response.json()) as Note;
@@ -417,6 +433,30 @@ export default function AppShell() {
     },
     [openNote],
   );
+
+  const createFromTemplate = useCallback(
+    (template: NoteTemplate) => {
+      void createNote(template.type, template.name, template.content);
+    },
+    [createNote],
+  );
+
+  const changeTemplates = useCallback((next: NoteTemplate[]) => {
+    setTemplates(next);
+    void fetch("/api/templates", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ templates: next }),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("save failed");
+        const data = (await response.json()) as { templates?: NoteTemplate[] };
+        if (Array.isArray(data.templates)) setTemplates(data.templates);
+      })
+      .catch(() => {
+        setNotice("Could not save templates. Check that data/templates.json is writable.");
+      });
+  }, []);
 
   const openByTitle = useCallback(
     (title: string) => {
@@ -693,6 +733,11 @@ export default function AppShell() {
   const commands: CommandItem[] = [
     { id: "new-note", label: "New note", hint: "Alt+N", run: () => void createNote("note") },
     { id: "new-todo", label: "New todo list", run: () => void createNote("todo") },
+    ...templates.map((template) => ({
+      id: `template-${template.id}`,
+      label: `New from template: ${template.name}`,
+      run: () => createFromTemplate(template),
+    })),
     {
       id: "capture",
       label: "Quick capture to Inbox",
@@ -1008,8 +1053,10 @@ export default function AppShell() {
       {captureMounted ? (
         <QuickCapture
           closing={!captureOpen}
+          templates={templates}
           onClose={() => setCaptureOpen(false)}
           onCapture={capture}
+          onUseTemplate={createFromTemplate}
         />
       ) : null}
 
@@ -1018,8 +1065,10 @@ export default function AppShell() {
           closing={!settingsOpen}
           style={style}
           mode={themeMode}
+          templates={templates}
           onStyle={(next) => changeAppearance({ style: next })}
           onMode={(next) => changeAppearance({ mode: next })}
+          onTemplatesChange={changeTemplates}
           onClose={() => setSettingsOpen(false)}
         />
       ) : null}
