@@ -1,7 +1,7 @@
 # Folio
 
 <p align="center">
-  <img src="public/brand/folio/folio-logo-dark.png" alt="Folio — Folded F logo and wordmark" width="560" />
+  <img src="docs/readme-banner.png" alt="Folio — Folded F mark and wordmark, with the line: A quiet, local-first note and to-do workspace." width="760" />
 </p>
 
 <p align="center">
