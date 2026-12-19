@@ -19,12 +19,16 @@ Folio is a quiet, local-first note and to-do workspace with an AI helper. It is 
 - **To-do lists** — dedicated todo notes plus task lists inside any note. Check tasks off, add tasks with Enter and see progress at a glance.
 - **Tags, pinning and sorting** — tag notes, filter by tag, pin important notes and sort by updated, created or title.
 - **Wikilinks and backlinks** — link notes with `[[double brackets]]`. Backlinks appear at the bottom of the note.
-- **Search and command palette** — search notes and jump to them, or run commands such as new note, quick capture, focus mode, typewriter scrolling, panel toggles and graph view.
-- **Quick capture** — send a thought to the Inbox without leaving what you are doing.
+- **Attachments** — paste or drag and drop an image or file into a note. Images sit inline in reading mode, and other files show as a quiet file chip with download and remove. Files are stored in `data/attachments/` next to the workspace file.
+- **Note templates** — Interview Notes, Article Outline, Pitch and Daily Plan. Start one from the command palette or quick capture, and add or edit templates in Settings. There is no template gallery on screen.
+- **Trash and Archive** — Delete moves a note to Trash for 30 days, where you can restore it or delete it forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Reach both from the command palette, the explorer footer or the note menu.
+- **Print and PDF** — print a note or save it as PDF from the note menu or the command palette. One clean paper layout with the Folded F mark and the purple accent.
+- **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, archive, Trash, print, panel toggles and graph view.
+- **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
 - **Focus mode and typewriter scrolling** — hide the rest of the workspace, and keep the line you type near the middle of the screen.
 - **AI Buddy** — Summarize Current Note, View My Day, or ask a question about your vault. Powered by Google Gemini. The rest of the app works without a key.
 - **Graph view** — see notes and wikilinks as a small force-directed graph. Click a node to open it.
-- **Export** — copy a note as Markdown or export it as a `.md` file from the note menu.
+- **Export** — copy a note as Markdown or export it as a `.md` file from the note menu. Attachment links stay in the Markdown as `attachments/<file>` paths.
 - **Four looks** — Default Dark, Default Light, Glass Dark and Glass Light, with a dark opening animation and gentle motion. Reduced-motion settings are respected.
 
 ## Four looks
@@ -67,7 +71,7 @@ Use `Cmd` instead of `Ctrl` on macOS.
 | Styling | Tailwind CSS with CSS variables for the four looks |
 | Graph | `react-force-graph-2d` on a 2D canvas |
 | AI | Google Gemini through `@google/genai` |
-| Storage | Local JSON file at `data/workspace.json` |
+| Storage | Local files: `data/workspace.json`, `data/attachments/` and `data/templates.json` |
 
 ## Getting started
 
@@ -87,6 +91,16 @@ Open http://localhost:3000.
 | --- | --- | --- |
 | `GEMINI_API_KEY` | No | Auth for AI Buddy (`app/api/ai`). Without it, notes, tasks, search, graph and the four looks still work. |
 
+### Your data
+
+Everything stays in the `data/` folder next to the app:
+
+- `workspace.json` holds notes, tasks, tags, archive and Trash state, and attachment records.
+- `attachments/` holds pasted or dropped files. It is created on the first attachment.
+- `templates.json` holds templates after you add or edit one in Settings. It is created on the first change; the four built-in templates live in code.
+
+Copy the `data/` folder to back up or move the whole vault, notes, attachments and templates together. `data/attachments/` and `data/templates.json` are ignored by Git; `data/workspace.json` is the tracked demo vault.
+
 ## Scripts
 
 | Script | Description |
@@ -101,11 +115,15 @@ Open http://localhost:3000.
 ```
 app/                  App Router page, global styles and API routes
   api/ai/             AI Buddy route (Gemini)
+  api/attachments/    Save, serve and remove note attachments
+  api/templates/      Read and write data/templates.json
   api/workspace/      Read and write data/workspace.json
-components/           AppShell, Ribbon, Explorer, Editor, AIBuddy, GraphView, Settings, ...
+components/           AppShell, Ribbon, Explorer, Editor, PrintSheet, VaultDialog, Settings, ...
 data/workspace.json   Saved notes and tasks
+data/attachments/     Local attachments (created on first attach, ignored by Git)
+data/templates.json   Edited templates (created on first change, ignored by Git)
 docs/screenshots/     Workspace screenshots for the four looks
-lib/                  Store, Markdown, wikilinks, tags, export and types
+lib/                  Store, Markdown, wikilinks, tags, attachments, templates, vault, export and types
 public/brand/folio/   Logo lockups, app tile exports and the Folio mark
 ```
 

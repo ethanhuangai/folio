@@ -4,6 +4,27 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-12-19
+
+A quiet feature pass: attachments, templates, Trash and Archive, and print.
+
+### Added
+
+- Attachments: paste or drag and drop an image or file into a note. Files are saved to `data/attachments/` through `app/api/attachments`. Images show inline in reading mode; other files show as a file chip with download and remove. Removing an attachment strips its link from the note and deletes the stored file.
+- Note templates: Interview Notes, Article Outline, Pitch and Daily Plan. Start one from the command palette (`New from template: …`) or from quick capture. Add, edit or delete templates in Settings; changes are saved to `data/templates.json`.
+- Trash and Archive: Delete moves a note to Trash for 30 days, where it can be restored or deleted forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Open Archive or Trash from the command palette or the explorer footer, or use the note menu and the explorer right-click menu.
+- Print and PDF export: one clean paper layout with the Folded F mark and the purple accent for the browser print dialog and Save as PDF. Start it from the note menu or the command palette.
+- `lib/attachments.ts`, `lib/templates.ts`, `lib/vault.ts`, `components/PrintSheet.tsx` and `components/VaultDialog.tsx`.
+
+### Changed
+
+- The explorer footer has small Archive and Trash links; counts show only when they are not empty.
+- `.gitignore` excludes `/data/attachments/` and `/data/templates.json`, so local files and edited templates are not committed.
+- Backup: copy the `data/` folder to keep notes, attachments and templates together.
+- README updated for the new features, storage layout and project structure.
+
+[1.1.0]: https://github.com/ethanhuangai/folio/releases/tag/v1.1.0
+
 ## [1.0.0] — 2026-12-18
 
 First tagged release.
