@@ -24,6 +24,7 @@ Folio is a quiet, local-first note and to-do workspace with an AI helper. It is 
 - **Trash and Archive** — Delete moves a note to Trash for 30 days, where you can restore it or delete it forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Reach both from the command palette, the explorer footer or the note menu.
 - **Print and PDF** — print a note or save it as PDF from the note menu or the command palette. One clean paper layout with the Folded F mark and the purple accent.
 - **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, archive, Trash, print, panel toggles and graph view.
+- **Commands and controls list** — open **Settings → Commands and controls** to see every shortcut and command in one quiet, read-only list, grouped by area.
 - **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
 - **Focus mode and typewriter scrolling** — hide the rest of the workspace, and keep the line you type near the middle of the screen.
 - **AI Buddy** — Summarize Current Note, View My Day, or ask a question about your vault. Powered by Google Gemini. The rest of the app works without a key.
@@ -46,7 +47,7 @@ Folio has two independent choices in **Settings → Appearance**: **Style** (Def
 
 ## Shortcuts
 
-Use `Cmd` instead of `Ctrl` on macOS.
+Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls** to see every shortcut and command in the app, including actions without a shortcut.
 
 | Shortcut | Action |
 | --- | --- |

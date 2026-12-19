@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, NoteType } from "@/lib/types";
 import { CheckIcon, ChecklistIcon, CloseIcon, NoteIcon, SettingsIcon } from "./icons";
+import CommandsDialog from "./CommandsDialog";
 
 type Props = {
   closing?: boolean;
@@ -147,6 +148,7 @@ export default function Settings({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
 
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
   const [draftType, setDraftType] = useState<NoteType>("note");
@@ -163,6 +165,8 @@ export default function Settings({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || closing) return;
+      // The commands and controls dialog handles its own Esc key.
+      if (controlsOpen) return;
       if (editingId !== null) {
         event.preventDefault();
         event.stopPropagation();
@@ -175,7 +179,7 @@ export default function Settings({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closing, editingId, onClose]);
+  }, [closing, controlsOpen, editingId, onClose]);
 
   // Keep Tab inside the dialog while it is open.
   const keepFocusInside = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -448,6 +452,24 @@ export default function Settings({
               </ul>
             )}
           </section>
+
+          <section className="mt-5 border-t border-folio-line pt-4">
+            <button
+              type="button"
+              onClick={() => setControlsOpen(true)}
+              className="folio-press flex w-full items-center justify-between gap-3 rounded-[4px] border border-ink-800 px-2.5 py-2 text-left transition-colors hover:bg-folio-hover"
+            >
+              <span>
+                <span className="block text-[12px] text-ink-300">Commands and controls</span>
+                <span className="block text-[11px] text-ink-500">
+                  See every shortcut and command.
+                </span>
+              </span>
+              <span aria-hidden="true" className="shrink-0 text-[11px] text-ink-600">
+                View
+              </span>
+            </button>
+          </section>
         </div>
 
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-folio-line px-4 py-2 text-[10.5px] text-ink-600">
@@ -455,6 +477,7 @@ export default function Settings({
           <span>Esc closes</span>
         </footer>
       </div>
+      {controlsOpen ? <CommandsDialog onClose={() => setControlsOpen(false)} /> : null}
     </div>
   );
 }

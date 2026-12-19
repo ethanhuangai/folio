@@ -4,6 +4,14 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Settings has a quiet **Commands and controls** button. It opens a read-only, scrollable list of every keyboard shortcut and command in the app, grouped by area (General, Search and navigation, Notes, Editing, AI Buddy). Close it with the close button, Esc or a click outside.
+- `components/CommandsDialog.tsx`.
+- README mentions the commands and controls list.
+
 ## [1.1.0] — 2026-12-19
 
 A quiet feature pass: attachments, templates, Trash and Archive, and print.
