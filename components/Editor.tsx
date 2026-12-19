@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { attachmentMarkdown, uploadAttachment } from "@/lib/attachments";
 import { copyText, downloadMarkdown, exportFileName, noteToMarkdown } from "@/lib/export";
 import { backlinksFor, wordCount } from "@/lib/links";
 import { toggleCheckboxLine } from "@/lib/markdown";
 import { cleanTag, MAX_TAGS } from "@/lib/tags";
-import type { Note, SaveState } from "@/lib/types";
+import type { Attachment, Note, SaveState } from "@/lib/types";
 import Markdown from "./Markdown";
 import TaskList from "./TaskList";
 import {
@@ -41,6 +42,44 @@ type Props = {
   typewriter: boolean;
   focus: boolean;
 };
+
+/** Remove every markdown reference to one local attachment from the note body. */
+function stripAttachment(content: string, file: string): string {
+  const escaped = file.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`^[ \\t]*!?\\[[^\\]\\n]*\\]\\(attachments/${escaped}\\)[ \\t]*(?:\\r?\\n)?`, "gm");
+  return content.replace(pattern, "").replace(/\n{3,}/g, "\n\n").replace(/\s+$/, "");
+}
+
+/** Add a block at the caret, or at the end when there is no caret. */
+function insertBlockAt(
+  content: string,
+  caret: number | null,
+  block: string,
+): { content: string; caret: number } {
+  if (caret === null) {
+    const base = content.replace(/\s+$/, "");
+    const next = base ? `${base}\n\n${block}` : block;
+    return { content: next, caret: next.length };
+  }
+  const before = content.slice(0, caret);
+  const after = content.slice(caret);
+  const prefix = before.length === 0
+    ? ""
+    : before.endsWith("\n\n")
+      ? ""
+      : before.endsWith("\n")
+        ? "\n"
+        : "\n\n";
+  const suffix = after.length === 0
+    ? ""
+    : after.startsWith("\n\n")
+      ? ""
+      : after.startsWith("\n")
+        ? "\n"
+        : "\n\n";
+  const next = `${before}${prefix}${block}${suffix}${after}`;
+  return { content: next, caret: before.length + prefix.length + block.length };
+}
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -134,11 +173,14 @@ export default function Editor({
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
+  const [attaching, setAttaching] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const dragDepth = useRef(0);
 
   const isNote = note.type === "note";
   const backlinks = useMemo(() => backlinksFor(notes, note), [notes, note]);
@@ -264,6 +306,71 @@ export default function Editor({
     onPatch({ tags: note.tags.filter((item) => item !== tag) });
   };
 
+  const attachFiles = useCallback(
+    async (files: File[]) => {
+      const valid = files.filter((file) => file.size > 0);
+      if (valid.length === 0) return;
+      setAttaching(true);
+      const textarea = mode === "editing" ? textareaRef.current : null;
+      const selection = textarea ? textarea.selectionStart : null;
+      const baseContent = textarea ? textarea.value : note.content;
+      try {
+        const results = await Promise.allSettled(
+          valid.map((file) => uploadAttachment(file)),
+        );
+        const uploaded: Attachment[] = [];
+        for (const result of results) {
+          if (result.status === "fulfilled") uploaded.push(result.value);
+        }
+        const failed = results.length - uploaded.length;
+        if (uploaded.length > 0) {
+          const block = uploaded.map(attachmentMarkdown).join("\n\n");
+          const inserted = insertBlockAt(baseContent, selection, block);
+          onPatch({
+            content: inserted.content,
+            attachments: [...note.attachments, ...uploaded],
+          });
+          if (textarea) {
+            requestAnimationFrame(() => {
+              const element = textareaRef.current;
+              if (element) {
+                element.focus();
+                element.setSelectionRange(inserted.caret, inserted.caret);
+              }
+            });
+          }
+          onNotify(
+            uploaded.length === 1
+              ? `Attached ${uploaded[0].name}.`
+              : `Attached ${uploaded.length} files.`,
+          );
+        }
+        if (failed > 0) {
+          onNotify(
+            failed === 1 ? "One file could not be attached." : `${failed} files could not be attached.`,
+          );
+        }
+      } finally {
+        setAttaching(false);
+      }
+    },
+    [mode, note.attachments, note.content, onNotify, onPatch],
+  );
+
+  const removeAttachment = useCallback(
+    (file: string) => {
+      onPatch({
+        content: stripAttachment(note.content, file),
+        attachments: note.attachments.filter((item) => item.file !== file),
+      });
+      void fetch(`/api/attachments/${encodeURIComponent(file)}`, { method: "DELETE" }).catch(
+        () => undefined,
+      );
+      onNotify("Attachment removed.");
+    },
+    [note.attachments, note.content, onNotify, onPatch],
+  );
+
   const copyMarkdown = async () => {
     const ok = await copyText(noteToMarkdown(note));
     onNotify(ok ? "Markdown copied." : "Could not copy. Use Export instead.");
@@ -274,8 +381,59 @@ export default function Editor({
     onNotify(`Exported ${name}.`);
   };
 
+  const hasFiles = (event: React.DragEvent) =>
+    Array.from(event.dataTransfer.types ?? []).includes("Files");
+
   return (
-    <div ref={scrollRef} className="folio-editor folio-view folio-glass h-full overflow-y-auto bg-ink-900">
+    <div
+      ref={scrollRef}
+      onPaste={(event) => {
+        const files: File[] = [];
+        if (event.clipboardData.files?.length) {
+          files.push(...Array.from(event.clipboardData.files));
+        } else if (event.clipboardData.items) {
+          for (const item of Array.from(event.clipboardData.items)) {
+            if (item.kind !== "file") continue;
+            const file = item.getAsFile();
+            if (file) files.push(file);
+          }
+        }
+        if (files.length > 0) {
+          event.preventDefault();
+          void attachFiles(files);
+        }
+      }}
+      onDragEnter={(event) => {
+        if (!hasFiles(event)) return;
+        event.preventDefault();
+        dragDepth.current += 1;
+        setDragActive(true);
+      }}
+      onDragOver={(event) => {
+        if (!hasFiles(event)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "copy";
+      }}
+      onDragLeave={() => {
+        if (dragDepth.current === 0) return;
+        dragDepth.current = Math.max(0, dragDepth.current - 1);
+        if (dragDepth.current === 0) setDragActive(false);
+      }}
+      onDrop={(event) => {
+        if (!hasFiles(event)) return;
+        event.preventDefault();
+        dragDepth.current = 0;
+        setDragActive(false);
+        const files = Array.from(event.dataTransfer.files);
+        if (files.length > 0) void attachFiles(files);
+      }}
+      className="folio-editor folio-view folio-glass relative h-full overflow-y-auto bg-ink-900"
+    >
+      {dragActive ? (
+        <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-[6px] border border-dashed border-[#a78bfa] bg-folio-menu">
+          <span className="text-[12px] text-ink-300">Drop to attach</span>
+        </div>
+      ) : null}
       <div
         className={`mx-auto w-full max-w-[720px] px-10 ${focus ? "py-16" : "py-10"}`}
       >
@@ -411,6 +569,7 @@ export default function Editor({
             )}
           </div>
           <div className="flex items-center gap-3">
+            {attaching ? <span className="text-ink-500">Attaching…</span> : null}
             <SaveIndicator state={saveState} onRetry={onRetrySave} />
             {isNote && !focus ? (
               <div
@@ -531,7 +690,9 @@ export default function Editor({
                 <Markdown
                   content={note.content}
                   notes={notes}
+                  attachments={note.attachments}
                   onOpenTitle={onOpenTitle}
+                  onRemoveAttachment={removeAttachment}
                   onToggleLine={(line, checked) =>
                     onPatch({ content: toggleCheckboxLine(note.content, line, checked) })
                   }

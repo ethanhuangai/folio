@@ -6,6 +6,16 @@ export type Task = {
   done: boolean;
 };
 
+export type Attachment = {
+  /** Stored file name inside data/attachments. */
+  file: string;
+  /** Original file name. */
+  name: string;
+  mime: string;
+  size: number;
+  created: string;
+};
+
 export type Note = {
   id: string;
   title: string;
@@ -14,6 +24,7 @@ export type Note = {
   tasks: Task[];
   tags: string[];
   pinned: boolean;
+  attachments: Attachment[];
   created: string;
   updated: string;
 };

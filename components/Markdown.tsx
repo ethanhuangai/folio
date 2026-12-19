@@ -1,19 +1,26 @@
 "use client";
 
 import type { ReactNode } from "react";
+import {
+  attachmentUrl,
+  formatBytes,
+  localAttachmentFile,
+} from "@/lib/attachments";
 import { parseMarkdown } from "@/lib/markdown";
-import type { Note } from "@/lib/types";
-import { CheckIcon } from "./icons";
+import type { Attachment, Note } from "@/lib/types";
+import { CheckIcon, CloseIcon, FileIcon } from "./icons";
 
 type Props = {
   content: string;
   notes: Note[];
+  attachments?: Attachment[];
   onOpenTitle: (title: string) => void;
   onToggleLine: (line: number, checked: boolean) => void;
+  onRemoveAttachment?: (file: string) => void;
 };
 
 const INLINE =
-  /\[\[([^\]\n]+)\]\]|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
+  /!\[([^\]\n]*)\]\(([^)\s]+)\)|\[\[([^\]\n]+)\]\]|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*|`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 
 /** Only ordinary web and mail links become anchors. Anything else stays plain text. */
 function safeHref(url: string): string | null {
@@ -25,7 +32,9 @@ function safeHref(url: string): string | null {
 function inline(
   text: string,
   notes: Note[],
+  attachments: Attachment[],
   onOpenTitle: (title: string) => void,
+  onRemoveAttachment: ((file: string) => void) | undefined,
   keyPrefix: string,
 ): ReactNode[] {
   const nodes: ReactNode[] = [];
@@ -39,7 +48,43 @@ function inline(
     const key = `${keyPrefix}-${counter++}`;
 
     if (match[1] !== undefined) {
-      const title = match[1].trim();
+      const alt = match[1].trim();
+      const src = match[2];
+      const local = localAttachmentFile(src);
+      const remote = /^https?:\/\//i.test(src);
+      if (local || remote) {
+        const meta = local ? attachments.find((item) => item.file === local) : undefined;
+        const label = meta?.name || alt || local || "Image";
+        nodes.push(
+          <span
+            key={key}
+            className="folio-attachment-image group/att relative my-2 inline-block max-w-full align-top"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={local ? attachmentUrl(local) : src}
+              alt={alt || label}
+              loading="lazy"
+              className="folio-attachment-img block max-h-[520px] max-w-full rounded-[4px] border border-ink-800"
+            />
+            {local && onRemoveAttachment ? (
+              <button
+                type="button"
+                aria-label={`Remove attachment ${label}`}
+                title="Remove attachment"
+                onClick={() => onRemoveAttachment(local)}
+                className="folio-attachment-remove absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-[3px] border border-ink-800 bg-folio-menu text-ink-400 opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.35)] transition-opacity duration-150 hover:text-ink-100 focus-visible:opacity-100 group-hover/att:opacity-100 group-focus-within/att:opacity-100"
+              >
+                <CloseIcon size={12} />
+              </button>
+            ) : null}
+          </span>,
+        );
+      } else {
+        nodes.push(match[0]);
+      }
+    } else if (match[3] !== undefined) {
+      const title = match[3].trim();
       const exists = notes.some(
         (note) => note.title.trim().toLowerCase() === title.toLowerCase(),
       );
@@ -56,44 +101,85 @@ function inline(
           {title}
         </button>,
       );
-    } else if (match[2] !== undefined) {
+    } else if (match[4] !== undefined) {
       nodes.push(
         <strong key={key} className="font-semibold text-ink-100">
-          {match[2]}
+          {match[4]}
         </strong>,
       );
-    } else if (match[3] !== undefined) {
+    } else if (match[5] !== undefined) {
       nodes.push(
         <em key={key} className="italic text-ink-300">
-          {match[3]}
+          {match[5]}
         </em>,
       );
-    } else if (match[4] !== undefined) {
+    } else if (match[6] !== undefined) {
       nodes.push(
         <code
           key={key}
           className="rounded-[3px] bg-folio-hover px-[5px] py-[1px] font-mono text-[0.84em] text-ink-300"
         >
-          {match[4]}
+          {match[6]}
         </code>,
       );
-    } else if (match[5] !== undefined) {
-      const href = match[6] ? safeHref(match[6]) : null;
-      nodes.push(
-        href ? (
-          <a
+    } else if (match[7] !== undefined) {
+      const text = match[7];
+      const rawHref = match[8] ?? "";
+      const local = localAttachmentFile(rawHref);
+
+      if (local) {
+        const meta = attachments.find((item) => item.file === local);
+        const name = meta?.name || text.trim() || local;
+        nodes.push(
+          <span
             key={key}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="text-[#a78bfa] underline underline-offset-[3px] decoration-[#a78bfa]/40"
+            className="folio-file-chip group/chip my-1 inline-flex max-w-full items-center gap-2 rounded-[4px] border border-ink-800 bg-folio-soft py-1 pl-2 pr-1.5 align-middle text-[0.84em] leading-tight"
           >
-            {match[5]}
-          </a>
-        ) : (
-          <span key={key}>{match[5]}</span>
-        ),
-      );
+            <FileIcon size={16} className="shrink-0 text-ink-500" />
+            <span className="min-w-0">
+              <a
+                href={`${attachmentUrl(local)}?download=1`}
+                download={name}
+                title={`Download ${name}`}
+                className="block max-w-[260px] truncate text-ink-300 underline-offset-2 hover:text-[#a78bfa] hover:underline"
+              >
+                {name}
+              </a>
+              {meta ? (
+                <span className="block text-[0.82em] text-ink-600">{formatBytes(meta.size)}</span>
+              ) : null}
+            </span>
+            {onRemoveAttachment ? (
+              <button
+                type="button"
+                aria-label={`Remove attachment ${name}`}
+                title="Remove attachment"
+                onClick={() => onRemoveAttachment(local)}
+                className="folio-press ml-1 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] text-ink-600 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
+              >
+                <CloseIcon size={11} />
+              </button>
+            ) : null}
+          </span>,
+        );
+      } else {
+        const href = safeHref(rawHref);
+        nodes.push(
+          href ? (
+            <a
+              key={key}
+              href={href}
+              target="_blank"
+              rel="noreferrer"
+              className="text-[#a78bfa] underline underline-offset-[3px] decoration-[#a78bfa]/40"
+            >
+              {text}
+            </a>
+          ) : (
+            <span key={key}>{text}</span>
+          ),
+        );
+      }
     }
 
     last = INLINE.lastIndex;
@@ -109,7 +195,14 @@ function indentFor(level: number): string {
   return "";
 }
 
-export default function Markdown({ content, notes, onOpenTitle, onToggleLine }: Props) {
+export default function Markdown({
+  content,
+  notes,
+  attachments = [],
+  onOpenTitle,
+  onToggleLine,
+  onRemoveAttachment,
+}: Props) {
   const blocks = parseMarkdown(content);
 
   return (
@@ -130,7 +223,7 @@ export default function Markdown({ content, notes, onOpenTitle, onToggleLine }: 
               key={key}
               className={`font-semibold tracking-[-0.01em] text-ink-100 first:mt-0 ${size}`}
             >
-              {inline(block.text, notes, onOpenTitle, key)}
+              {inline(block.text, notes, attachments, onOpenTitle, onRemoveAttachment, key)}
             </Tag>
           );
         }
@@ -138,7 +231,7 @@ export default function Markdown({ content, notes, onOpenTitle, onToggleLine }: 
         if (block.kind === "paragraph") {
           return (
             <p key={key} className="mb-4">
-              {inline(block.text, notes, onOpenTitle, key)}
+              {inline(block.text, notes, attachments, onOpenTitle, onRemoveAttachment, key)}
             </p>
           );
         }
@@ -149,7 +242,7 @@ export default function Markdown({ content, notes, onOpenTitle, onToggleLine }: 
               key={key}
               className="my-5 border-l-2 border-ink-700 pl-4 text-ink-400"
             >
-              {inline(block.text, notes, onOpenTitle, key)}
+              {inline(block.text, notes, attachments, onOpenTitle, onRemoveAttachment, key)}
             </blockquote>
           );
         }
@@ -198,7 +291,14 @@ export default function Markdown({ content, notes, onOpenTitle, onToggleLine }: 
                           : "text-ink-300"
                       }
                     >
-                      {inline(item.text, notes, onOpenTitle, itemKey)}
+                      {inline(
+                        item.text,
+                        notes,
+                        attachments,
+                        onOpenTitle,
+                        onRemoveAttachment,
+                        itemKey,
+                      )}
                     </span>
                   </li>
                 );
@@ -213,7 +313,14 @@ export default function Markdown({ content, notes, onOpenTitle, onToggleLine }: 
                         {itemIndex + 1}.
                       </span>
                     ) : null}
-                    {inline(item.text, notes, onOpenTitle, itemKey)}
+                    {inline(
+                      item.text,
+                      notes,
+                      attachments,
+                      onOpenTitle,
+                      onRemoveAttachment,
+                      itemKey,
+                    )}
                   </span>
                 </li>
               );

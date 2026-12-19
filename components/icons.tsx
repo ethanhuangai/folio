@@ -224,6 +224,50 @@ export function CommandIcon({ size = 14, className }: IconProps) {
   );
 }
 
+export function FileIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M6.4 3.6h7.4l3.8 3.8v13H6.4a1 1 0 0 1-1-1V4.6a1 1 0 0 1 1-1Z" />
+      <path d="M13.4 3.8v3.8h3.8" />
+    </svg>
+  );
+}
+
+export function PaperclipIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M19.4 11.2 11.9 18.7a4.5 4.5 0 0 1-6.4-6.4l8.2-8.2a3 3 0 1 1 4.2 4.2l-8.1 8.1a1.5 1.5 0 0 1-2.1-2.1l7.3-7.3" />
+    </svg>
+  );
+}
+
+export function PrinterIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M7 8.4V4.6h10v3.8M7 17.4H4.8V9.4h14.4v8H17" />
+      <rect x="7" y="14" width="10" height="5.6" rx="0.8" />
+    </svg>
+  );
+}
+
+export function ArchiveIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="4" y="4.6" width="16" height="4" rx="0.8" />
+      <path d="M5.4 8.6v10a1 1 0 0 0 1 1h11.2a1 1 0 0 0 1-1v-10M9.8 12.6h4.4" />
+    </svg>
+  );
+}
+
+export function RestoreIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4.8 12a7.2 7.2 0 1 0 2.3-5.3" />
+      <path d="M4.6 4.8v4.4H9" />
+    </svg>
+  );
+}
+
 export function SettingsIcon({ size = 18, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

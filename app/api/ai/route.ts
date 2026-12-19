@@ -57,6 +57,7 @@ function safeNotes(raw: unknown): Note[] {
             .map((tag) => `#${tag.slice(0, 24)}`)
         : [],
       pinned: value.pinned === true,
+      attachments: [],
       created: "",
       updated: typeof value.updated === "string" ? value.updated : "",
     });

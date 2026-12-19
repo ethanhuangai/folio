@@ -58,6 +58,7 @@ export async function POST(request: Request) {
         tasks: [],
         tags: [],
         pinned: false,
+        attachments: [],
         created: now,
         updated: now,
       };

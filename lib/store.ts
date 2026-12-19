@@ -1,10 +1,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { normalizeTags } from "./tags";
-import type { Note, Task, Workspace } from "./types";
+import type { Attachment, Note, Task, Workspace } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "workspace.json");
+
+export function attachmentsDir(): string {
+  return path.join(DATA_DIR, "attachments");
+}
 
 let queue: Promise<unknown> = Promise.resolve();
 
@@ -24,6 +28,34 @@ function normalizeTask(value: unknown): Task | null {
   return { id: raw.id, text: raw.text, done: Boolean(raw.done) };
 }
 
+function normalizeAttachment(value: unknown): Attachment | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.file !== "string" || typeof raw.name !== "string") return null;
+  if (!/^[a-zA-Z0-9._-]+$/.test(raw.file) || raw.file.startsWith(".")) return null;
+  return {
+    file: raw.file,
+    name: raw.name.slice(0, 140),
+    mime: typeof raw.mime === "string" ? raw.mime : "application/octet-stream",
+    size: typeof raw.size === "number" && Number.isFinite(raw.size) ? raw.size : 0,
+    created: typeof raw.created === "string" ? raw.created : new Date().toISOString(),
+  };
+}
+
+function normalizeAttachmentList(value: unknown): Attachment[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const list: Attachment[] = [];
+  for (const item of value) {
+    const attachment = normalizeAttachment(item);
+    if (!attachment || seen.has(attachment.file)) continue;
+    seen.add(attachment.file);
+    list.push(attachment);
+    if (list.length >= 200) break;
+  }
+  return list;
+}
+
 function normalizeNote(value: unknown): Note | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
@@ -38,6 +70,7 @@ function normalizeNote(value: unknown): Note | null {
       : [],
     tags: normalizeTags(raw.tags),
     pinned: raw.pinned === true,
+    attachments: normalizeAttachmentList(raw.attachments),
     created: typeof raw.created === "string" ? raw.created : new Date().toISOString(),
     updated: typeof raw.updated === "string" ? raw.updated : new Date().toISOString(),
   };
@@ -150,6 +183,9 @@ export function applyPatch(note: Note, patch: unknown): Note {
   }
   if (typeof raw.pinned === "boolean") {
     note.pinned = raw.pinned;
+  }
+  if (Array.isArray(raw.attachments)) {
+    note.attachments = normalizeAttachmentList(raw.attachments);
   }
 
   if (touched) note.updated = new Date().toISOString();
