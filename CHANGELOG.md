@@ -4,13 +4,6 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Added
-
-- Minimal mode: a switch in **Settings → Appearance** that hides the ribbon, explorer, tab bar, AI Buddy, note headers, tags, status details and extra controls so the note fills the screen. It is independent of Style and Mode, so all four looks work, and it works with focus mode. Toggle it with `Ctrl+Shift+M`, the command palette, or the Settings switch. The choice is saved in `localStorage` and restored before first paint.
-- Commands and controls now lists `Ctrl+Shift+M` for Minimal mode; README shortcuts and features updated.
-
 ## [1.2.0] — 2026-12-19
 
 A small polish release before Folio goes public.

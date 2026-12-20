@@ -10,11 +10,9 @@ type Props = {
   closing?: boolean;
   style: FolioStyle;
   mode: FolioMode;
-  minimal: boolean;
   templates: NoteTemplate[];
   onStyle: (style: FolioStyle) => void;
   onMode: (mode: FolioMode) => void;
-  onMinimal: () => void;
   onTemplatesChange: (templates: NoteTemplate[]) => void;
   onClose: () => void;
 };
@@ -141,11 +139,9 @@ export default function Settings({
   closing = false,
   style,
   mode,
-  minimal,
   templates,
   onStyle,
   onMode,
-  onMinimal,
   onTemplatesChange,
   onClose,
 }: Props) {
@@ -328,37 +324,6 @@ export default function Settings({
                 ))}
               </div>
             </fieldset>
-
-            <div className="mt-4 flex items-start justify-between gap-3 rounded-[4px] border border-ink-800 px-2.5 py-2">
-              <span className="min-w-0">
-                <span className="block text-[12px] text-ink-300">Minimal mode</span>
-                <span className="block text-[11px] leading-relaxed text-ink-500">
-                  Hide panels, headers and extra controls. Toggle with Ctrl+Shift+M, the
-                  command palette or this switch.
-                </span>
-              </span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={minimal}
-                aria-label="Minimal mode"
-                onClick={onMinimal}
-                className={`folio-press relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition-colors ${
-                  minimal
-                    ? "border-[#a78bfa]/70 bg-[#a78bfa]"
-                    : "border-ink-800 bg-folio-sunken"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`absolute top-1/2 block h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-transform duration-150 ease-folio ${
-                    minimal
-                      ? "translate-x-[18px] bg-[#181818]"
-                      : "translate-x-[2px] bg-ink-400"
-                  }`}
-                />
-              </button>
-            </div>
           </fieldset>
 
           <section className="mt-5 border-t border-folio-line pt-4">
