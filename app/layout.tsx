@@ -22,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             Old single values migrate: dark -> Default + Dark, glass -> Glass + Dark,
             light -> Default + Light. */}
         <Script id="folio-theme" strategy="beforeInteractive">
-          {`try{var d=document.documentElement,s=localStorage.getItem("folio.style.v1"),m=localStorage.getItem("folio.mode.v1"),t=localStorage.getItem("folio.theme.v1");if(s===null&&m===null&&t){if(t==="glass"){s="glass";}else if(t==="light"){m="light";}}d.dataset.style=s==="glass"?"glass":"default";d.dataset.mode=m==="light"?"light":"dark";}catch(e){}`}
+          {`try{var d=document.documentElement,s=localStorage.getItem("folio.style.v1"),m=localStorage.getItem("folio.mode.v1"),t=localStorage.getItem("folio.theme.v1");if(s===null&&m===null&&t){if(t==="glass"){s="glass";}else if(t==="light"){m="light";}}d.dataset.style=s==="glass"?"glass":"default";d.dataset.mode=m==="light"?"light":"dark";d.dataset.minimal=localStorage.getItem("folio.minimal.v1")==="1"?"true":"false";}catch(e){}`}
         </Script>
       </body>
     </html>

@@ -26,6 +26,7 @@ Folio is a quiet, local-first note and to-do workspace with an AI helper. It is 
 - **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, archive, Trash, print, panel toggles and graph view.
 - **Commands and controls list** — open **Settings → Commands and controls** to see every shortcut and command in one quiet, read-only list, grouped by area.
 - **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
+- **Minimal mode** — hide the ribbon, explorer, tabs, AI Buddy and extra note controls so the note fills the screen. Turn it on in **Settings → Appearance** or with `Ctrl+Shift+M`. Every feature stays reachable by shortcut, search and the command palette.
 - **Focus mode and typewriter scrolling** — hide the rest of the workspace, and keep the line you type near the middle of the screen.
 - **AI Buddy** — Summarize Current Note, View My Day, or ask a question about your vault. Powered by Google Gemini. The rest of the app works without a key.
 - **Graph view** — see notes and wikilinks as a small force-directed graph. Click a node to open it.
@@ -45,6 +46,8 @@ Folio has two independent choices in **Settings → Appearance**: **Style** (Def
 - **Glass** floats each pane as frosted glass with squircle corners, a pill ribbon and tab bar, circular buttons, soft highlights and shadows. In Dark it is black glass; in Light it is bright white glass over pale gray.
 - Switch in **Settings → Appearance** (gear in the ribbon, or `Ctrl+,`). The choice is saved on this computer and restored before the first paint.
 
+**Minimal mode** is a separate switch in **Settings → Appearance**. It hides the ribbon, explorer, tab bar, AI Buddy, note headers, tags and status details. It works with all four looks and with focus mode. Turn it off with `Ctrl+Shift+M`, the command palette, or the switch in Settings.
+
 ## Shortcuts
 
 Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls** to see every shortcut and command in the app, including actions without a shortcut.
@@ -58,6 +61,7 @@ Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls*
 | `Ctrl+E` | Switch Reading / Editing |
 | `Ctrl+\` | Show or hide the file explorer |
 | `Ctrl+Shift+F` | Toggle focus mode |
+| `Ctrl+Shift+M` | Toggle minimal mode |
 | `Alt+N` | New note |
 | `Alt+C` | Quick capture to Inbox |
 | `F2` | Rename the open note |

@@ -27,6 +27,7 @@ const GROUPS: ControlGroup[] = [
       { label: "Save now", keys: "Ctrl+S" },
       { label: "Focus mode", keys: "Ctrl+Shift+F" },
       { label: "Leave focus mode", keys: "Esc" },
+      { label: "Minimal mode on or off", keys: "Ctrl+Shift+M" },
       { label: "Close a dialog or menu", keys: "Esc" },
       { label: "Increase text size", tag: COMMAND },
       { label: "Decrease text size", tag: COMMAND },

@@ -35,6 +35,15 @@ const SAVE_NOTICE = "A change did not save. Check that data/workspace.json is wr
 const STYLE_KEY = "folio.style.v1";
 const MODE_KEY = "folio.mode.v1";
 const LEGACY_THEME_KEY = "folio.theme.v1";
+const MINIMAL_KEY = "folio.minimal.v1";
+
+function readMinimal(): boolean {
+  try {
+    return window.localStorage.getItem(MINIMAL_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type Appearance = { style: FolioStyle; mode: FolioMode };
 
@@ -110,6 +119,9 @@ export default function AppShell() {
     typeof window === "undefined" ? "dark" : readAppearance().mode,
   );
   const [focusMode, setFocusMode] = useState(false);
+  const [minimal, setMinimal] = useState<boolean>(() =>
+    typeof window === "undefined" ? false : readMinimal(),
+  );
   const [mode, setMode] = useState<"reading" | "editing">("reading");
   const [typewriter, setTypewriter] = useState(false);
   const [docSize, setDocSize] = useState<number>(15.5);
@@ -240,6 +252,16 @@ export default function AppShell() {
       // The look still applies for this session.
     }
   }, [style, themeMode]);
+
+  // Keep Minimal mode on <html> and saved with the other appearance choices.
+  useEffect(() => {
+    document.documentElement.dataset.minimal = minimal ? "true" : "false";
+    try {
+      window.localStorage.setItem(MINIMAL_KEY, minimal ? "1" : "0");
+    } catch {
+      // The mode still applies for this session.
+    }
+  }, [minimal]);
 
   useEffect(
     () => () => {
@@ -752,6 +774,12 @@ export default function AppShell() {
     setFocusMode((value) => !value);
   }, [showToast]);
 
+  const toggleMinimal = useCallback(() => {
+    const next = !minimal;
+    setMinimal(next);
+    showToast(next ? "Minimal mode on. Press Ctrl+Shift+M to exit." : "Minimal mode off.");
+  }, [minimal, showToast]);
+
   const saveNow = useCallback(() => {
     const key = activeKeyRef.current;
     if (!key.startsWith("note:")) return;
@@ -807,6 +835,11 @@ export default function AppShell() {
         toggleFocus();
         return;
       }
+      if (mod && event.shiftKey && key === "m") {
+        event.preventDefault();
+        toggleMinimal();
+        return;
+      }
       if (event.altKey && !mod && key === "n") {
         event.preventDefault();
         void createNote("note");
@@ -836,7 +869,7 @@ export default function AppShell() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, captureOpen, settingsOpen, vaultOpen, activeNote, focusMode, saveNow, toggleFocus, createNote]);
+  }, [searchOpen, captureOpen, settingsOpen, vaultOpen, activeNote, focusMode, saveNow, toggleFocus, toggleMinimal, createNote]);
 
   const commands: CommandItem[] = [
     { id: "new-note", label: "New note", hint: "Alt+N", run: () => void createNote("note") },
@@ -857,6 +890,12 @@ export default function AppShell() {
       label: focusMode ? "Exit focus mode" : "Focus mode (distraction-free)",
       hint: "Ctrl+Shift+F",
       run: toggleFocus,
+    },
+    {
+      id: "minimal",
+      label: minimal ? "Exit minimal mode" : "Minimal mode (hide panels and extra controls)",
+      hint: "Ctrl+Shift+M",
+      run: toggleMinimal,
     },
     {
       id: "typewriter",
@@ -1009,6 +1048,7 @@ export default function AppShell() {
       onDocSize={changeDocSize}
       typewriter={typewriter}
       focus={inFocus}
+      minimal={minimal}
       onToggleArchive={() => toggleArchive(activeNote.id)}
       onTrash={() => trashNote(activeNote.id)}
       onPrint={printNote}
@@ -1038,65 +1078,76 @@ export default function AppShell() {
           {noticeBanner}
           <div className="relative min-h-0 flex-1">
             {editorNode}
-            <button
-              type="button"
-              onClick={() => setFocusMode(false)}
-              title="Exit focus mode (Esc)"
-              className="folio-exit-focus folio-press fixed right-4 top-3 z-20 rounded-[3px] px-1.5 py-1 text-[10.5px] text-ink-600 opacity-60 transition-opacity hover:bg-folio-hover hover:text-ink-300 hover:opacity-100 focus-visible:opacity-100"
-            >
-              Focus mode · Esc
-            </button>
+            {minimal ? null : (
+              <button
+                type="button"
+                onClick={() => setFocusMode(false)}
+                title="Exit focus mode (Esc)"
+                className="folio-exit-focus folio-press fixed right-4 top-3 z-20 rounded-[3px] px-1.5 py-1 text-[10.5px] text-ink-600 opacity-60 transition-opacity hover:bg-folio-hover hover:text-ink-300 hover:opacity-100 focus-visible:opacity-100"
+              >
+                Focus mode · Esc
+              </button>
+            )}
           </div>
         </div>
       ) : (
-        <div className="folio-shell flex h-screen w-screen overflow-hidden bg-ink-950 text-ink-100">
-          <Ribbon
-            explorerOpen={explorerOpen}
-            graphActive={activeKey === GRAPH_KEY}
-            aiOpen={aiOpen}
-            onFiles={() => setExplorerOpen((value) => !value)}
-            onSearch={() => {
-              setSearchMode("search");
-              setSearchOpen(true);
-            }}
-            onCapture={() => setCaptureOpen(true)}
-            onGraph={openGraph}
-            onAi={() => setAiOpen((value) => !value)}
-            onFocus={toggleFocus}
-            onSettings={() => setSettingsOpen(true)}
-          />
-
-          <div
-            className="folio-panel-left"
-            data-open={explorerOpen}
-            aria-hidden={explorerHidden || undefined}
-            inert={explorerHidden}
-          >
-            <Explorer
-              notes={activeNotes}
-              activeNoteId={activeNote?.id}
-              activeTag={activeTag}
-              archivedCount={archivedNotes.length}
-              trashCount={trashedNotes.length}
-              onTag={setActiveTag}
-              onOpen={openNote}
-              onCreateNote={() => void createNote("note")}
-              onCreateTodo={() => void createNote("todo")}
-              onOpenArchive={() => openVault("archive")}
-              onOpenTrash={() => openVault("trash")}
-              onTogglePin={(id, pinned) => patchNote(id, { pinned })}
-              onArchive={toggleArchive}
-              onTrash={trashNote}
+        <div
+          className="folio-shell flex h-screen w-screen overflow-hidden bg-ink-950 text-ink-100"
+          data-minimal={minimal ? "true" : "false"}
+        >
+          {!minimal ? (
+            <Ribbon
+              explorerOpen={explorerOpen}
+              graphActive={activeKey === GRAPH_KEY}
+              aiOpen={aiOpen}
+              onFiles={() => setExplorerOpen((value) => !value)}
+              onSearch={() => {
+                setSearchMode("search");
+                setSearchOpen(true);
+              }}
+              onCapture={() => setCaptureOpen(true)}
+              onGraph={openGraph}
+              onAi={() => setAiOpen((value) => !value)}
+              onFocus={toggleFocus}
+              onSettings={() => setSettingsOpen(true)}
             />
-          </div>
+          ) : null}
+
+          {!minimal ? (
+            <div
+              className="folio-panel-left"
+              data-open={explorerOpen}
+              aria-hidden={explorerHidden || undefined}
+              inert={explorerHidden}
+            >
+              <Explorer
+                notes={activeNotes}
+                activeNoteId={activeNote?.id}
+                activeTag={activeTag}
+                archivedCount={archivedNotes.length}
+                trashCount={trashedNotes.length}
+                onTag={setActiveTag}
+                onOpen={openNote}
+                onCreateNote={() => void createNote("note")}
+                onCreateTodo={() => void createNote("todo")}
+                onOpenArchive={() => openVault("archive")}
+                onOpenTrash={() => openVault("trash")}
+                onTogglePin={(id, pinned) => patchNote(id, { pinned })}
+                onArchive={toggleArchive}
+                onTrash={trashNote}
+              />
+            </div>
+          ) : null}
 
           <div className="flex min-w-0 flex-1 flex-col">
-            <TabBar
-              tabs={tabViews}
-              activeKey={activeKey}
-              onSelect={setActiveKey}
-              onClose={closeTab}
-            />
+            {!minimal ? (
+              <TabBar
+                tabs={tabViews}
+                activeKey={activeKey}
+                onSelect={setActiveKey}
+                onClose={closeTab}
+              />
+            ) : null}
 
             {noticeBanner}
 
@@ -1150,19 +1201,21 @@ export default function AppShell() {
                 )}
               </main>
 
-              <div
-                className="folio-panel-right"
-                data-open={aiOpen}
-                aria-hidden={aiHidden || undefined}
-                inert={aiHidden}
-              >
-                <AIBuddy
-                  notes={activeNotes}
-                  activeNote={activeNote}
-                  open={aiOpen}
-                  onClose={() => setAiOpen(false)}
-                />
-              </div>
+              {!minimal ? (
+                <div
+                  className="folio-panel-right"
+                  data-open={aiOpen}
+                  aria-hidden={aiHidden || undefined}
+                  inert={aiHidden}
+                >
+                  <AIBuddy
+                    notes={activeNotes}
+                    activeNote={activeNote}
+                    open={aiOpen}
+                    onClose={() => setAiOpen(false)}
+                  />
+                </div>
+              ) : null}
             </div>
           </div>
         </div>
@@ -1208,9 +1261,11 @@ export default function AppShell() {
           closing={!settingsOpen}
           style={style}
           mode={themeMode}
+          minimal={minimal}
           templates={templates}
           onStyle={(next) => changeAppearance({ style: next })}
           onMode={(next) => changeAppearance({ mode: next })}
+          onMinimal={toggleMinimal}
           onTemplatesChange={changeTemplates}
           onClose={() => setSettingsOpen(false)}
         />

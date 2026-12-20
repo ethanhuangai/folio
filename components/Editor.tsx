@@ -44,6 +44,7 @@ type Props = {
   onDocSize: (size: number) => void;
   typewriter: boolean;
   focus: boolean;
+  minimal: boolean;
   onToggleArchive: () => void;
   onTrash: () => void;
   onPrint: () => void;
@@ -176,6 +177,7 @@ export default function Editor({
   onDocSize,
   typewriter,
   focus,
+  minimal,
   onToggleArchive,
   onTrash,
   onPrint,
@@ -192,6 +194,8 @@ export default function Editor({
   const dragDepth = useRef(0);
 
   const isNote = note.type === "note";
+  // Focus mode and Minimal mode both strip the note chrome.
+  const bare = focus || minimal;
   const backlinks = useMemo(() => backlinksFor(notes, note), [notes, note]);
   const done = note.tasks.filter((task) => task.done).length;
   const total = note.tasks.length;
@@ -444,9 +448,9 @@ export default function Editor({
         </div>
       ) : null}
       <div
-        className={`mx-auto w-full max-w-[720px] px-10 ${focus ? "py-16" : "py-10"}`}
+        className={`mx-auto w-full max-w-[720px] px-10 ${focus ? "py-16" : minimal ? "py-14" : "py-10"}`}
       >
-        {!focus ? (
+        {!bare ? (
           <div className="folio-editor-bar flex h-6 items-center justify-between">
             <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-600">
               {note.type === "todo" ? "Todo list" : "Note"}
@@ -586,10 +590,11 @@ export default function Editor({
           placeholder="Untitled"
           maxLength={120}
           className={`w-full bg-transparent text-[27px] font-semibold leading-[1.2] tracking-[-0.015em] text-ink-100 outline-none ${
-            focus ? "mt-0" : "mt-7"
+            bare ? "mt-0" : "mt-7"
           }`}
         />
 
+        {!minimal ? (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11.5px] text-ink-600">
           <div className="flex items-center gap-2">
             <span>{formatDate(note.updated)}</span>
@@ -635,7 +640,9 @@ export default function Editor({
             ) : null}
           </div>
         </div>
+        ) : null}
 
+        {!minimal ? (
         <div className="mt-4 flex flex-wrap items-center gap-1.5">
           {note.tags.map((tag) => (
             <span
@@ -682,10 +689,11 @@ export default function Editor({
             className="folio-tag-input folio-width-anim h-[22px] w-[76px] bg-transparent text-[11px] text-ink-300 outline-none transition-[width] duration-150 placeholder:text-ink-600 focus:w-[116px]"
           />
         </div>
+        ) : null}
 
         {!isNote ? (
           <div className="mt-8">
-            <div className="mb-4 flex items-center gap-3">
+            <div className={`mb-4 flex items-center gap-3 ${minimal ? "hidden" : ""}`}>
               <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-ink-800">
                 <div
                   className="folio-width-anim h-full bg-accent-soft transition-[width] duration-200"
@@ -750,7 +758,7 @@ export default function Editor({
           </div>
         ) : null}
 
-        {isNote && !focus ? (
+        {isNote && !bare ? (
           <section className="mt-12 border-t border-ink-800 pt-5">
             <div className="mb-2 flex items-baseline justify-between">
               <h2 className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
@@ -764,7 +772,7 @@ export default function Editor({
           </section>
         ) : null}
 
-        {backlinks.length > 0 && !focus ? (
+        {backlinks.length > 0 && !bare ? (
           <section className="mt-10 border-t border-ink-800 pt-5">
             <h2 className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
               Backlinks
