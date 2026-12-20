@@ -112,23 +112,22 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
         )}
       </div>
 
-      {/* Quiet maker credit: small, muted and well below the Folio logo. */}
+      {/* Quiet maker credit: readable, still well below the Folio logo. */}
       <div
         className={`pointer-events-none absolute inset-x-0 bottom-7 flex justify-center ${
           failed ? "" : "folio-caption-in"
         }`}
-        style={failed ? undefined : { animationDelay: "1050ms" }}
+        style={failed ? undefined : { animationDelay: "260ms" }}
       >
-        <span className="flex items-center gap-[6px] text-[9.5px] font-medium uppercase tracking-[0.18em] text-[#e4e4e7]/30">
+        <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#f4f4f5]/60">
           <svg
-            viewBox="0 0 12 12"
-            width={9}
-            height={9}
+            viewBox="0 0 20 20"
+            width={15}
+            height={15}
             aria-hidden="true"
-            className="block shrink-0 opacity-80"
+            className="block shrink-0"
           >
-            <rect x="1" y="1" width="7" height="7" rx="1" fill="currentColor" />
-            <rect x="8" y="8" width="3" height="3" rx="0.7" fill="currentColor" />
+            <path d="M2 2h10v6h6v10H2Z" fill="currentColor" />
           </svg>
           A Forma tool
         </span>
