@@ -137,7 +137,7 @@ public/brand/folio/   Logo lockups, app tile exports and the Folio mark
 
 ## Brand
 
-The brand mark is the Folded F: a white F with a small violet square, set on a dark tile. The lockups, app tile exports and SVG mark live in `public/brand/folio/`.
+The brand mark is the Folded F: a white F with a small violet square, set on a dark tile. The lockups, app tile exports and SVG mark live in `public/brand/folio/`. The loading screen has a small "A Forma tool" credit near the bottom.
 
 ## Status
 

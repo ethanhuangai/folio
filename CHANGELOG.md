@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Local backups in `data/backups/`: one folder per backup with notes, tasks, templates, attachments and saved look settings. A daily backup runs on first open, **Back up now** is in Settings and the command palette, and the last 10 backups are kept. Restore from **Settings → Backups** with a confirmation; a safety backup of current data is saved first. Command palette entries: **Back up now** and **Restore a backup…**. `lib/backup.ts`, `app/api/backups/route.ts`, `app/api/backups/restore/route.ts` and `components/BackupsPanel.tsx`.
 - Note lock: lock a note with a local passcode from the note right-click menu or the command palette. Locked notes show a lock screen and hide their body in the explorer, search, graph, print and AI Buddy until unlocked for the session. Use **Lock now** to lock again, remove the lock with the passcode, or use the local **Forgot passcode?** reset. Passcode data is a salted PBKDF2-SHA256 hash stored in `workspace.json`. The lock is a privacy lock inside the app and is not encryption at rest. `lib/lock.ts`, `components/LockDialog.tsx`.
 - Commands and controls dialog, README and `.gitignore` updated for backups and note lock.
+- Loading screen has a small, quiet "A Forma tool" credit with a tiny Stepped Square mark near the bottom. It appears with the caption and respects reduced motion.
 
 ## [1.2.0] — 2026-12-19
 
