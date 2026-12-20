@@ -30,8 +30,10 @@ function safeNotes(raw: unknown): Note[] {
     const value = item as Record<string, unknown>;
     if (typeof value.title !== "string" || !value.title.trim()) continue;
 
+    // A locked note never sends its body. Strip it again here as a safeguard.
+    const locked = value.locked === true;
     const tasks: Task[] = [];
-    if (Array.isArray(value.tasks)) {
+    if (!locked && Array.isArray(value.tasks)) {
       for (const entry of value.tasks.slice(0, 200)) {
         if (!entry || typeof entry !== "object") continue;
         const task = entry as Record<string, unknown>;
@@ -48,9 +50,9 @@ function safeNotes(raw: unknown): Note[] {
       id: typeof value.id === "string" ? value.id : `note-${notes.length}`,
       title: value.title.slice(0, 120),
       type: value.type === "todo" ? "todo" : "note",
-      content: typeof value.content === "string" ? value.content.slice(0, 12000) : "",
+      content: !locked && typeof value.content === "string" ? value.content.slice(0, 12000) : "",
       tasks,
-      tags: Array.isArray(value.tags)
+      tags: !locked && Array.isArray(value.tags)
         ? value.tags
             .filter((tag): tag is string => typeof tag === "string")
             .slice(0, 12)

@@ -8,6 +8,7 @@ import {
   ArchiveIcon,
   ChecklistIcon,
   ChevronDownIcon,
+  LockIcon,
   NoteIcon,
   PinIcon,
   PlusIcon,
@@ -29,6 +30,11 @@ type Props = {
   onTogglePin: (id: string, pinned: boolean) => void;
   onArchive: (id: string) => void;
   onTrash: (id: string) => void;
+  lockedIds: Set<string>;
+  onLockNote: (id: string) => void;
+  onUnlockNote: (id: string) => void;
+  onLockNow: (id: string) => void;
+  onRemoveLock: (id: string) => void;
 };
 
 function ContextItem({
@@ -69,15 +75,17 @@ function timeValue(value: string): number {
 function NoteRow({
   note,
   active,
+  locked,
   onOpen,
   onContextMenu,
 }: {
   note: Note;
   active: boolean;
+  locked: boolean;
   onOpen: (id: string) => void;
   onContextMenu: (event: React.MouseEvent, note: Note) => void;
 }) {
-  const openTasks = note.tasks.filter((task) => !task.done).length;
+  const openTasks = locked ? 0 : note.tasks.filter((task) => !task.done).length;
 
   return (
     <button
@@ -92,7 +100,12 @@ function NoteRow({
           : "text-ink-300 hover:bg-folio-hover2 hover:text-ink-100"
       }`}
     >
-      {note.type === "todo" ? (
+      {locked ? (
+        <LockIcon
+          size={13}
+          className={`transition-colors ${active ? "text-ink-400" : "text-ink-600 group-hover:text-ink-500"}`}
+        />
+      ) : note.type === "todo" ? (
         <ChecklistIcon
           size={14}
           className={`transition-colors ${active ? "text-ink-400" : "text-ink-600 group-hover:text-ink-500"}`}
@@ -131,6 +144,11 @@ export default function Explorer({
   onTogglePin,
   onArchive,
   onTrash,
+  lockedIds,
+  onLockNote,
+  onUnlockNote,
+  onLockNow,
+  onRemoveLock,
 }: Props) {
   const [sort, setSort] = useState<SortMode>("updated");
   const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
@@ -179,7 +197,7 @@ export default function Explorer({
   const openContextMenu = (event: React.MouseEvent, note: Note) => {
     event.preventDefault();
     const x = Math.max(4, Math.min(event.clientX, window.innerWidth - 190));
-    const y = Math.max(4, Math.min(event.clientY, window.innerHeight - 172));
+    const y = Math.max(4, Math.min(event.clientY, window.innerHeight - 232));
     setMenu({ note, x, y });
   };
 
@@ -323,6 +341,7 @@ export default function Explorer({
                   key={note.id}
                   note={note}
                   active={note.id === activeNoteId}
+                  locked={lockedIds.has(note.id)}
                   onOpen={onOpen}
                   onContextMenu={openContextMenu}
                 />
@@ -343,6 +362,7 @@ export default function Explorer({
                   key={note.id}
                   note={note}
                   active={note.id === activeNoteId}
+                  locked={lockedIds.has(note.id)}
                   onOpen={onOpen}
                   onContextMenu={openContextMenu}
                 />
@@ -408,6 +428,54 @@ export default function Explorer({
                   onTogglePin(menu.note.id, !menu.note.pinned);
                 }}
               />
+              {!menu.note.lock ? (
+                <ContextItem
+                  icon={<LockIcon size={12} />}
+                  label="Lock note…"
+                  onClick={() => {
+                    setMenu(null);
+                    onLockNote(menu.note.id);
+                  }}
+                />
+              ) : lockedIds.has(menu.note.id) ? (
+                <>
+                  <ContextItem
+                    icon={<LockIcon size={12} />}
+                    label="Unlock note"
+                    onClick={() => {
+                      setMenu(null);
+                      onUnlockNote(menu.note.id);
+                    }}
+                  />
+                  <ContextItem
+                    icon={<LockIcon size={12} />}
+                    label="Remove lock…"
+                    onClick={() => {
+                      setMenu(null);
+                      onRemoveLock(menu.note.id);
+                    }}
+                  />
+                </>
+              ) : (
+                <>
+                  <ContextItem
+                    icon={<LockIcon size={12} />}
+                    label="Lock now"
+                    onClick={() => {
+                      setMenu(null);
+                      onLockNow(menu.note.id);
+                    }}
+                  />
+                  <ContextItem
+                    icon={<LockIcon size={12} />}
+                    label="Remove lock"
+                    onClick={() => {
+                      setMenu(null);
+                      onRemoveLock(menu.note.id);
+                    }}
+                  />
+                </>
+              )}
               <div className="my-1 border-t border-folio-divide" />
               <ContextItem
                 icon={<ArchiveIcon size={12} />}

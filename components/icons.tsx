@@ -268,6 +268,16 @@ export function RestoreIcon({ size = 14, className }: IconProps) {
   );
 }
 
+export function LockIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <rect x="5.6" y="10.4" width="12.8" height="9.6" rx="1.4" />
+      <path d="M8.4 10.2V7.8a3.6 3.6 0 0 1 7.2 0v2.4" />
+      <circle cx="12" cy="15.2" r="1.2" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 export function SettingsIcon({ size = 18, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

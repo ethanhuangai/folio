@@ -30,6 +30,8 @@ const GROUPS: ControlGroup[] = [
       { label: "Close a dialog or menu", keys: "Esc" },
       { label: "Increase text size", tag: COMMAND },
       { label: "Decrease text size", tag: COMMAND },
+      { label: "Back up now", tag: COMMAND },
+      { label: "Restore a backup", tag: "Command or Settings" },
     ],
   },
   {
@@ -57,6 +59,9 @@ const GROUPS: ControlGroup[] = [
       { label: "Save the captured thought", keys: "Enter" },
       { label: "Rename the current note", keys: "F2" },
       { label: "Pin or unpin the current note", tag: COMMAND },
+      { label: "Lock a note with a passcode", tag: "Note menu or Command" },
+      { label: "Unlock a locked note", tag: "Note menu or Command" },
+      { label: "Remove a note lock (local reset)", tag: "Note menu or Command" },
       { label: "Archive or unarchive the current note", tag: COMMAND },
       { label: "Delete the current note (move to Trash)", tag: COMMAND },
       { label: "Restore a note", tag: "Archive and Trash" },

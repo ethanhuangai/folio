@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, NoteType } from "@/lib/types";
 import { CheckIcon, ChecklistIcon, CloseIcon, NoteIcon, SettingsIcon } from "./icons";
+import BackupsPanel from "./BackupsPanel";
 import CommandsDialog from "./CommandsDialog";
 
 type Props = {
@@ -11,9 +12,13 @@ type Props = {
   style: FolioStyle;
   mode: FolioMode;
   templates: NoteTemplate[];
+  focusSection?: "backups" | null;
+  settingsSnapshot: Record<string, string>;
   onStyle: (style: FolioStyle) => void;
   onMode: (mode: FolioMode) => void;
   onTemplatesChange: (templates: NoteTemplate[]) => void;
+  onNotice: (message: string) => void;
+  onRestored: (settings: Record<string, string> | null) => void;
   onClose: () => void;
 };
 
@@ -140,13 +145,18 @@ export default function Settings({
   style,
   mode,
   templates,
+  focusSection = null,
+  settingsSnapshot,
   onStyle,
   onMode,
   onTemplatesChange,
+  onNotice,
+  onRestored,
   onClose,
 }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const backupsRef = useRef<HTMLElement>(null);
 
   const [controlsOpen, setControlsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -161,6 +171,14 @@ export default function Settings({
       if (previous && previous.isConnected) previous.focus();
     };
   }, []);
+
+  useEffect(() => {
+    if (focusSection !== "backups") return;
+    const frame = requestAnimationFrame(() => {
+      backupsRef.current?.scrollIntoView({ block: "start" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusSection]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -451,6 +469,14 @@ export default function Settings({
                 ) : null}
               </ul>
             )}
+          </section>
+
+          <section ref={backupsRef} className="mt-5 border-t border-folio-line pt-4">
+            <BackupsPanel
+              snapshot={settingsSnapshot}
+              onNotice={onNotice}
+              onRestored={onRestored}
+            />
           </section>
 
           <section className="mt-5 border-t border-folio-line pt-4">

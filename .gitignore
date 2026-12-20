@@ -28,9 +28,10 @@ coverage/
 .freebuff/
 .cloud-attachments/
 
-# Local note attachments and edited templates
+# Local note attachments, edited templates and local backups
 /data/attachments/
 /data/templates.json
+/data/backups/
 
 # Test screenshots
 .shots/

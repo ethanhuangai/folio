@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { copyText, downloadMarkdown, noteToMarkdown } from "@/lib/export";
 import { findNoteByTitle } from "@/lib/links";
+import { createLock, verifyPasscode } from "@/lib/lock";
 import { DEFAULT_TEMPLATES, type NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, Note, SaveState, Task } from "@/lib/types";
 import { isActive, isArchived, isTrashed } from "@/lib/vault";
@@ -11,6 +12,7 @@ import Editor, { DOC_SIZES } from "./Editor";
 import Explorer from "./Explorer";
 import GraphView from "./GraphView";
 import LoadingScreen from "./LoadingScreen";
+import LockDialog, { type LockIntent } from "./LockDialog";
 import PrintSheet from "./PrintSheet";
 import QuickCapture from "./QuickCapture";
 import QuickSearch, { type CommandItem } from "./QuickSearch";
@@ -58,6 +60,22 @@ function readAppearance(): Appearance {
     return { style: "default", mode: "dark" };
   }
 }
+/** Browser settings saved inside a backup so they can come back on restore. */
+function readSavedSettings(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  const keys = [STYLE_KEY, MODE_KEY, TYPE_KEY, TYPEWRITER_KEY, "folio.sort.v1"];
+  const out: Record<string, string> = {};
+  try {
+    for (const key of keys) {
+      const value = window.localStorage.getItem(key);
+      if (value !== null) out[key] = value;
+    }
+  } catch {
+    // Settings still save on the next change.
+  }
+  return out;
+}
+
 const SPLASH_FADE_MS = 240;
 const MODAL_EXIT_MS = 170;
 const TOAST_EXIT_MS = 170;
@@ -97,6 +115,9 @@ export default function AppShell() {
   const [searchMode, setSearchMode] = useState<SearchMode>("search");
   const [captureOpen, setCaptureOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] = useState<"backups" | null>(null);
+  const [lockDialog, setLockDialog] = useState<{ id: string; intent: LockIntent } | null>(null);
+  const [unlockedIds, setUnlockedIds] = useState<Set<string>>(new Set());
   const [vaultOpen, setVaultOpen] = useState(false);
   const [vaultKind, setVaultKind] = useState<"archive" | "trash">("archive");
   const searchMounted = usePresence(searchOpen, MODAL_EXIT_MS);
@@ -196,6 +217,22 @@ export default function AppShell() {
     };
   }, [attempt]);
 
+  // One quiet daily backup on first open. The server skips it if a backup is under a day old.
+  const autoBackupTried = useRef(false);
+  useEffect(() => {
+    if (phase !== "ready" || autoBackupTried.current) return;
+    autoBackupTried.current = true;
+    void fetch("/api/backups", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        kind: "auto",
+        note: "Daily backup",
+        settings: readSavedSettings(),
+      }),
+    }).catch(() => undefined);
+  }, [phase]);
+
   // Templates are optional: the defaults in code work if the file cannot be read.
   useEffect(() => {
     let alive = true;
@@ -285,6 +322,7 @@ export default function AppShell() {
             pinned: note.pinned,
             archived: note.archived,
             trashedAt: note.trashedAt,
+            lock: note.lock ?? null,
           },
         }),
         keepalive,
@@ -306,7 +344,7 @@ export default function AppShell() {
   const patchNote = useCallback(
     (id: string, patch: Partial<Note>) => {
       const touchesContent = Object.keys(patch).some(
-        (key) => key !== "pinned" && key !== "archived" && key !== "trashedAt",
+        (key) => key !== "pinned" && key !== "archived" && key !== "trashedAt" && key !== "lock",
       );
       setNotes((current) =>
         current.map((note) =>
@@ -593,6 +631,25 @@ export default function AppShell() {
     [notes],
   );
 
+  // Locked notes lose their body in the explorer, search, graph and backlinks
+  // until the passcode unlocks them for this session.
+  const lockedIdSet = useMemo(
+    () =>
+      new Set(
+        notes.filter((note) => note.lock && !unlockedIds.has(note.id)).map((note) => note.id),
+      ),
+    [notes, unlockedIds],
+  );
+  const uiNotes = useMemo(
+    () =>
+      activeNotes.map((note) =>
+        lockedIdSet.has(note.id)
+          ? { ...note, content: "", tasks: [], tags: [], attachments: [] }
+          : note,
+      ),
+    [activeNotes, lockedIdSet],
+  );
+
   const closeNoteTab = useCallback(
     (id: string) => {
       const key = `note:${id}`;
@@ -670,9 +727,21 @@ export default function AppShell() {
     setVaultOpen(true);
   }, []);
 
-  const printNote = useCallback(() => {
-    window.print();
+  const openSettings = useCallback((section: "backups" | null = null) => {
+    setSettingsSection(section);
+    setSettingsOpen(true);
   }, []);
+
+  const printNote = useCallback(() => {
+    if (activeKeyRef.current.startsWith("note:")) {
+      const id = activeKeyRef.current.slice(5);
+      if (lockedIdSet.has(id)) {
+        showToast("Unlock the note first.");
+        return;
+      }
+    }
+    window.print();
+  }, [lockedIdSet, showToast]);
 
   const inFocus = focusMode && Boolean(activeNote);
 
@@ -733,6 +802,191 @@ export default function AppShell() {
     }
   }, []);
 
+  const runBackup = useCallback(async () => {
+    try {
+      const response = await fetch("/api/backups", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          kind: "manual",
+          note: "Manual backup",
+          settings: readSavedSettings(),
+        }),
+      });
+      if (!response.ok) throw new Error("backup failed");
+      showToast("Backup saved.");
+    } catch {
+      showToast("Could not save the backup. Check that data/ is writable.");
+    }
+  }, [showToast]);
+
+  const reloadWorkspaceData = useCallback(async (): Promise<boolean> => {
+    try {
+      const [wsResponse, templateResponse] = await Promise.all([
+        fetch("/api/workspace", { cache: "no-store" }),
+        fetch("/api/templates", { cache: "no-store" }),
+      ]);
+      if (!wsResponse.ok) throw new Error("reload failed");
+      const wsData = (await wsResponse.json()) as { notes?: Note[] };
+      const loaded = Array.isArray(wsData.notes) ? wsData.notes : [];
+      setNotes(loaded);
+      if (templateResponse.ok) {
+        const tplData = (await templateResponse.json()) as { templates?: NoteTemplate[] };
+        if (Array.isArray(tplData.templates)) setTemplates(tplData.templates);
+      }
+      setUnlockedIds(new Set());
+      setLockDialog(null);
+      setActiveTag(null);
+      setFocusMode(false);
+      const available = loaded.filter(isActive);
+      const first =
+        available.find((note) => note.id === "daily-plan") ??
+        available.find((note) => note.pinned) ??
+        available[0];
+      if (first) {
+        setTabs([{ key: `note:${first.id}`, kind: "note", noteId: first.id }]);
+        setActiveKey(`note:${first.id}`);
+      } else {
+        setTabs([]);
+        setActiveKey("");
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const handleRestored = useCallback(
+    async (restored: Record<string, string> | null) => {
+      if (restored) {
+        const nextStyle =
+          restored[STYLE_KEY] === "glass" || restored[STYLE_KEY] === "default"
+            ? (restored[STYLE_KEY] as FolioStyle)
+            : undefined;
+        const nextMode =
+          restored[MODE_KEY] === "light" || restored[MODE_KEY] === "dark"
+            ? (restored[MODE_KEY] as FolioMode)
+            : undefined;
+        if (nextStyle || nextMode) changeAppearance({ style: nextStyle, mode: nextMode });
+        const storedSize = Number(restored[TYPE_KEY]);
+        if (Number.isFinite(storedSize) && restored[TYPE_KEY]) changeDocSize(storedSize);
+        if (restored[TYPEWRITER_KEY] === "1" || restored[TYPEWRITER_KEY] === "0") {
+          const on = restored[TYPEWRITER_KEY] === "1";
+          setTypewriter(on);
+          try {
+            window.localStorage.setItem(TYPEWRITER_KEY, on ? "1" : "0");
+          } catch {
+            // ignore
+          }
+        }
+        if (restored["folio.sort.v1"]) {
+          try {
+            window.localStorage.setItem("folio.sort.v1", restored["folio.sort.v1"]);
+          } catch {
+            // ignore
+          }
+        }
+      }
+      const ok = await reloadWorkspaceData();
+      setSettingsOpen(false);
+      setSettingsSection(null);
+      showToast(
+        ok
+          ? "Backup restored. A safety backup of the old data was saved first."
+          : "Backup restored, but Folio could not reload the notes. Reload the page.",
+      );
+    },
+    [changeAppearance, changeDocSize, reloadWorkspaceData, showToast],
+  );
+
+  const openLockDialog = useCallback((id: string, intent: LockIntent) => {
+    setSearchOpen(false);
+    setLockDialog({ id, intent });
+  }, []);
+
+  const setNoteLock = useCallback(
+    async (id: string, passcode: string): Promise<string | null> => {
+      try {
+        const lock = await createLock(passcode);
+        patchNote(id, { lock });
+        setUnlockedIds((prev) => {
+          if (!prev.has(id)) return prev;
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        showToast("Note locked.");
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error.message : "Could not lock the note.";
+      }
+    },
+    [patchNote, showToast],
+  );
+
+  const unlockNote = useCallback(
+    async (id: string, passcode: string): Promise<string | null> => {
+      const note = notesRef.current.find((candidate) => candidate.id === id);
+      if (!note?.lock) return "This note is not locked.";
+      try {
+        const ok = await verifyPasscode(passcode, note.lock);
+        if (!ok) return "Wrong passcode. Try again.";
+        setUnlockedIds((prev) => new Set(prev).add(id));
+        showToast("Note unlocked for this session.");
+        return null;
+      } catch (error) {
+        return error instanceof Error ? error.message : "Could not check the passcode.";
+      }
+    },
+    [showToast],
+  );
+
+  const lockNoteNow = useCallback(
+    (id: string) => {
+      setUnlockedIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      showToast("Note locked.");
+    },
+    [showToast],
+  );
+
+  const removeNoteLock = useCallback(
+    async (id: string, passcode: string | null): Promise<string | null> => {
+      const note = notesRef.current.find((candidate) => candidate.id === id);
+      if (!note?.lock) return null;
+      if (passcode !== null) {
+        try {
+          const ok = await verifyPasscode(passcode, note.lock);
+          if (!ok) return "Wrong passcode. Try again.";
+        } catch (error) {
+          return error instanceof Error ? error.message : "Could not check the passcode.";
+        }
+      }
+      patchNote(id, { lock: null });
+      setUnlockedIds((prev) => {
+        if (!prev.has(id)) return prev;
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      showToast("Lock removed.");
+      return null;
+    },
+    [patchNote, showToast],
+  );
+
+  const requestRemoveLock = useCallback(
+    (id: string) => {
+      if (lockedIdSet.has(id)) openLockDialog(id, "remove");
+      else void removeNoteLock(id, null);
+    },
+    [lockedIdSet, openLockDialog, removeNoteLock],
+  );
+
   const toggleTypewriter = useCallback(() => {
     const next = !typewriter;
     setTypewriter(next);
@@ -772,7 +1026,7 @@ export default function AppShell() {
 
       if (mod && !event.shiftKey && (key === "," || event.code === "Comma")) {
         event.preventDefault();
-        setSettingsOpen(true);
+        openSettings();
         return;
       }
       if (mod && !event.shiftKey && (key === "k" || key === "p")) {
@@ -836,7 +1090,7 @@ export default function AppShell() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, captureOpen, settingsOpen, vaultOpen, activeNote, focusMode, saveNow, toggleFocus, createNote]);
+  }, [searchOpen, captureOpen, settingsOpen, vaultOpen, activeNote, focusMode, saveNow, toggleFocus, openSettings, createNote]);
 
   const commands: CommandItem[] = [
     { id: "new-note", label: "New note", hint: "Alt+N", run: () => void createNote("note") },
@@ -886,6 +1140,39 @@ export default function AppShell() {
         run: () => setMode((value) => (value === "reading" ? "editing" : "reading")),
       });
     }
+    if (!activeNote.lock) {
+      commands.push({
+        id: "lock",
+        label: "Lock current note…",
+        run: () => openLockDialog(activeNote.id, "set"),
+      });
+    } else if (lockedIdSet.has(activeNote.id)) {
+      commands.push(
+        {
+          id: "unlock",
+          label: "Unlock current note",
+          run: () => openLockDialog(activeNote.id, "unlock"),
+        },
+        {
+          id: "remove-lock",
+          label: "Remove lock from current note…",
+          run: () => openLockDialog(activeNote.id, "remove"),
+        },
+      );
+    } else {
+      commands.push(
+        {
+          id: "lock-now",
+          label: "Lock current note now",
+          run: () => lockNoteNow(activeNote.id),
+        },
+        {
+          id: "remove-lock",
+          label: "Remove lock from current note",
+          run: () => void removeNoteLock(activeNote.id, null),
+        },
+      );
+    }
     commands.push(
       {
         id: "pin",
@@ -906,14 +1193,19 @@ export default function AppShell() {
         id: "rename",
         label: "Rename current note",
         hint: "F2",
-        run: () =>
+        run: () => {
+          if (lockedIdSet.has(activeNote.id)) {
+            showToast("Unlock the note first.");
+            return;
+          }
           requestAnimationFrame(() => {
             const element = document.getElementById("folio-title-input");
             if (element instanceof HTMLInputElement) {
               element.focus();
               element.select();
             }
-          }),
+          });
+        },
       },
       {
         id: "print",
@@ -924,6 +1216,10 @@ export default function AppShell() {
         id: "copy",
         label: "Copy current note as Markdown",
         run: () => {
+          if (lockedIdSet.has(activeNote.id)) {
+            showToast("Unlock the note first.");
+            return;
+          }
           void copyText(noteToMarkdown(activeNote)).then((ok) =>
             showToast(ok ? "Markdown copied." : "Could not copy. Use Export instead."),
           );
@@ -933,6 +1229,10 @@ export default function AppShell() {
         id: "export",
         label: "Export current note as Markdown file",
         run: () => {
+          if (lockedIdSet.has(activeNote.id)) {
+            showToast("Unlock the note first.");
+            return;
+          }
           const name = downloadMarkdown(activeNote);
           showToast(`Exported ${name}.`);
         },
@@ -962,10 +1262,20 @@ export default function AppShell() {
       run: () => openVault("trash"),
     },
     {
+      id: "backup-now",
+      label: "Back up now",
+      run: () => void runBackup(),
+    },
+    {
+      id: "restore-backup",
+      label: "Restore a backup…",
+      run: () => openSettings("backups"),
+    },
+    {
       id: "settings",
       label: "Open settings",
       hint: "Ctrl+,",
-      run: () => setSettingsOpen(true),
+      run: () => openSettings(),
     },
   );
 
@@ -990,11 +1300,13 @@ export default function AppShell() {
   const explorerHidden = !explorerOpen;
   const aiHidden = !aiOpen;
 
+  const lockTarget = lockDialog ? (notes.find((note) => note.id === lockDialog.id) ?? null) : null;
+
   const editorNode = activeNote ? (
     <Editor
       key={activeNote.id}
       note={activeNote}
-      notes={notes}
+      notes={uiNotes}
       mode={mode}
       onMode={setMode}
       onPatch={patchActive}
@@ -1009,6 +1321,9 @@ export default function AppShell() {
       onDocSize={changeDocSize}
       typewriter={typewriter}
       focus={inFocus}
+      locked={lockedIdSet.has(activeNote.id)}
+      onUnlock={() => openLockDialog(activeNote.id, "unlock")}
+      onRemoveLock={() => openLockDialog(activeNote.id, "remove")}
       onToggleArchive={() => toggleArchive(activeNote.id)}
       onTrash={() => trashNote(activeNote.id)}
       onPrint={printNote}
@@ -1063,7 +1378,7 @@ export default function AppShell() {
             onGraph={openGraph}
             onAi={() => setAiOpen((value) => !value)}
             onFocus={toggleFocus}
-            onSettings={() => setSettingsOpen(true)}
+            onSettings={() => openSettings()}
           />
 
           <div
@@ -1073,7 +1388,7 @@ export default function AppShell() {
             inert={explorerHidden}
           >
             <Explorer
-              notes={activeNotes}
+              notes={uiNotes}
               activeNoteId={activeNote?.id}
               activeTag={activeTag}
               archivedCount={archivedNotes.length}
@@ -1087,6 +1402,11 @@ export default function AppShell() {
               onTogglePin={(id, pinned) => patchNote(id, { pinned })}
               onArchive={toggleArchive}
               onTrash={trashNote}
+              lockedIds={lockedIdSet}
+              onLockNote={(id) => openLockDialog(id, "set")}
+              onUnlockNote={(id) => openLockDialog(id, "unlock")}
+              onLockNow={lockNoteNow}
+              onRemoveLock={requestRemoveLock}
             />
           </div>
 
@@ -1104,7 +1424,7 @@ export default function AppShell() {
               <main className="min-w-0 flex-1 overflow-hidden">
                 {activeKey === GRAPH_KEY ? (
                   <GraphView
-                    notes={activeNotes}
+                    notes={uiNotes}
                     activeNoteId={activeNote?.id}
                     onOpenNote={openNote}
                     onOpenTitle={openByTitle}
@@ -1159,6 +1479,8 @@ export default function AppShell() {
                 <AIBuddy
                   notes={activeNotes}
                   activeNote={activeNote}
+                  lockedIds={lockedIdSet}
+                  activeLocked={Boolean(activeNote && lockedIdSet.has(activeNote.id))}
                   open={aiOpen}
                   onClose={() => setAiOpen(false)}
                 />
@@ -1184,6 +1506,7 @@ export default function AppShell() {
       {searchMounted ? (
         <QuickSearch
           notes={activeNotes}
+          lockedIds={lockedIdSet}
           commands={commands}
           initialMode={searchMode}
           closing={!searchOpen}
@@ -1209,14 +1532,34 @@ export default function AppShell() {
           style={style}
           mode={themeMode}
           templates={templates}
+          focusSection={settingsSection}
+          settingsSnapshot={readSavedSettings()}
           onStyle={(next) => changeAppearance({ style: next })}
           onMode={(next) => changeAppearance({ mode: next })}
           onTemplatesChange={changeTemplates}
-          onClose={() => setSettingsOpen(false)}
+          onNotice={showToast}
+          onRestored={(settings) => void handleRestored(settings)}
+          onClose={() => {
+            setSettingsOpen(false);
+            setSettingsSection(null);
+          }}
         />
       ) : null}
 
-      {activeNote ? <PrintSheet note={activeNote} notes={notes} /> : null}
+      {lockDialog && lockTarget ? (
+        <LockDialog
+          intent={lockDialog.intent}
+          noteTitle={lockTarget.title}
+          onClose={() => setLockDialog(null)}
+          onSet={(passcode) => setNoteLock(lockTarget.id, passcode)}
+          onUnlock={(passcode) => unlockNote(lockTarget.id, passcode)}
+          onRemove={(passcode) => removeNoteLock(lockTarget.id, passcode)}
+        />
+      ) : null}
+
+      {activeNote && !lockedIdSet.has(activeNote.id) ? (
+        <PrintSheet note={activeNote} notes={notes} />
+      ) : null}
 
       {vaultMounted ? (
         <VaultDialog

@@ -1,10 +1,14 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { normalizeTags } from "./tags";
-import type { Attachment, Note, Task, Workspace } from "./types";
+import type { Attachment, Note, NoteLock, Task, Workspace } from "./types";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const FILE = path.join(DATA_DIR, "workspace.json");
+
+export function dataDir(): string {
+  return DATA_DIR;
+}
 
 export function attachmentsDir(): string {
   return path.join(DATA_DIR, "attachments");
@@ -56,11 +60,23 @@ function normalizeAttachmentList(value: unknown): Attachment[] {
   return list;
 }
 
+function normalizeLock(value: unknown): NoteLock | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  if (typeof raw.salt !== "string" || typeof raw.hash !== "string") return null;
+  if (!/^[a-f0-9]{16,128}$/.test(raw.salt) || !/^[a-f0-9]{32,256}$/.test(raw.hash)) return null;
+  const iterations =
+    typeof raw.iterations === "number" && Number.isFinite(raw.iterations)
+      ? Math.max(10000, Math.min(1000000, Math.round(raw.iterations)))
+      : 150000;
+  return { salt: raw.salt, hash: raw.hash, iterations };
+}
+
 function normalizeNote(value: unknown): Note | null {
   if (!value || typeof value !== "object") return null;
   const raw = value as Record<string, unknown>;
   if (typeof raw.id !== "string" || typeof raw.title !== "string") return null;
-  return {
+  const note: Note = {
     id: raw.id,
     title: raw.title,
     type: raw.type === "todo" ? "todo" : "note",
@@ -79,6 +95,9 @@ function normalizeNote(value: unknown): Note | null {
     created: typeof raw.created === "string" ? raw.created : new Date().toISOString(),
     updated: typeof raw.updated === "string" ? raw.updated : new Date().toISOString(),
   };
+  const lock = normalizeLock(raw.lock);
+  if (lock) note.lock = lock;
+  return note;
 }
 
 function normalizeWorkspace(value: unknown): Workspace {
@@ -150,6 +169,15 @@ export function mutateWorkspace<T>(job: (workspace: Workspace) => T | Promise<T>
   });
 }
 
+/** Replace the whole workspace, used when a backup is restored. */
+export function replaceWorkspace(workspace: Workspace): Promise<Workspace> {
+  return serial(async () => {
+    const clean = normalizeWorkspace(workspace);
+    await writeFile(clean);
+    return clean;
+  });
+}
+
 export function slugify(title: string): string {
   const base = title
     .toLowerCase()
@@ -213,6 +241,12 @@ export function applyPatch(note: Note, patch: unknown): Note {
     note.trashedAt = null;
   } else if (typeof raw.trashedAt === "string" && Number.isFinite(Date.parse(raw.trashedAt))) {
     note.trashedAt = raw.trashedAt;
+  }
+  if (raw.lock === null) {
+    delete note.lock;
+  } else if (raw.lock && typeof raw.lock === "object") {
+    const lock = normalizeLock(raw.lock);
+    if (lock) note.lock = lock;
   }
 
   if (touched) note.updated = new Date().toISOString();

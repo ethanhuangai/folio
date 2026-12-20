@@ -18,6 +18,7 @@ import {
   DownloadIcon,
   FocusIcon,
   LinkIcon,
+  LockIcon,
   MoreIcon,
   PencilIcon,
   PinIcon,
@@ -44,6 +45,9 @@ type Props = {
   onDocSize: (size: number) => void;
   typewriter: boolean;
   focus: boolean;
+  locked: boolean;
+  onUnlock: () => void;
+  onRemoveLock: () => void;
   onToggleArchive: () => void;
   onTrash: () => void;
   onPrint: () => void;
@@ -176,6 +180,9 @@ export default function Editor({
   onDocSize,
   typewriter,
   focus,
+  locked,
+  onUnlock,
+  onRemoveLock,
   onToggleArchive,
   onTrash,
   onPrint,
@@ -392,6 +399,39 @@ export default function Editor({
 
   const hasFiles = (event: React.DragEvent) =>
     Array.from(event.dataTransfer.types ?? []).includes("Files");
+
+  if (locked) {
+    return (
+      <div className="folio-editor folio-view folio-glass grid h-full place-items-center overflow-y-auto bg-ink-900 px-6">
+        <div className="flex max-w-[320px] flex-col items-center text-center">
+          <span className="grid h-10 w-10 place-items-center rounded-full border border-ink-800 bg-folio-soft text-ink-500">
+            <LockIcon size={18} />
+          </span>
+          <p className="mt-4 text-[13.5px] font-medium text-ink-200">This note is locked</p>
+          <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-600">
+            Enter the passcode to read or edit it. Its content stays hidden in the explorer,
+            search and AI Buddy until then.
+          </p>
+          <div className="mt-4 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onUnlock}
+              className="folio-pill-btn folio-press rounded-[3px] border border-ink-800 px-2.5 py-[5px] text-[11.5px] text-ink-200 transition-colors hover:bg-ink-800"
+            >
+              Unlock
+            </button>
+            <button
+              type="button"
+              onClick={onRemoveLock}
+              className="folio-press rounded-[3px] px-2 py-[5px] text-[11px] text-ink-600 transition-colors hover:bg-folio-hover hover:text-ink-300"
+            >
+              Remove lock…
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

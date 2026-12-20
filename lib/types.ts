@@ -16,6 +16,14 @@ export type Attachment = {
   created: string;
 };
 
+export type NoteLock = {
+  /** Hex salt for the passcode hash. */
+  salt: string;
+  /** Hex PBKDF2-SHA256 hash of the passcode. */
+  hash: string;
+  iterations: number;
+};
+
 export type Note = {
   id: string;
   title: string;
@@ -28,6 +36,8 @@ export type Note = {
   archived: boolean;
   /** Set when the note is in Trash. Empty for every other note. */
   trashedAt: string | null;
+  /** Present when the note has a local passcode lock. */
+  lock?: NoteLock | null;
   created: string;
   updated: string;
 };

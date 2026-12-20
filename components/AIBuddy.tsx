@@ -9,6 +9,8 @@ const STORAGE_KEY = "folio.ai.v1";
 type Props = {
   notes: Note[];
   activeNote: Note | null;
+  lockedIds: Set<string>;
+  activeLocked: boolean;
   open: boolean;
   onClose: () => void;
 };
@@ -80,7 +82,7 @@ function AiText({ text }: { text: string }) {
   );
 }
 
-export default function AIBuddy({ notes, activeNote, open, onClose }: Props) {
+export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, open, onClose }: Props) {
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -91,6 +93,10 @@ export default function AIBuddy({ notes, activeNote, open, onClose }: Props) {
   notesRef.current = notes;
   const activeRef = useRef(activeNote);
   activeRef.current = activeNote;
+  const lockedRef = useRef(lockedIds);
+  lockedRef.current = lockedIds;
+  const activeLockedRef = useRef(activeLocked);
+  activeLockedRef.current = activeLocked;
   const seqRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -135,7 +141,7 @@ export default function AIBuddy({ notes, activeNote, open, onClose }: Props) {
     async (mode: "summarize" | "day" | "chat", question?: string) => {
       if (busy) return;
       const note = activeRef.current;
-      if (mode === "summarize" && !note) return;
+      if (mode === "summarize" && (!note || activeLockedRef.current)) return;
       if (mode === "chat" && !question?.trim()) return;
 
       const seq = seqRef.current + 1;
@@ -153,6 +159,14 @@ export default function AIBuddy({ notes, activeNote, open, onClose }: Props) {
       setMessages((current) => [...current, { id: newId(), role: "user", text: label }]);
       setBusy(true);
 
+      // Never send a locked note's body, tasks, tags or attachments. The lock
+      // flag is passed as well so the server can drop the body a second time.
+      const workspace = notesRef.current.map((item) => {
+        const { lock: _lock, ...rest } = item;
+        if (!lockedRef.current.has(item.id)) return rest;
+        return { ...rest, locked: true, content: "", tasks: [], tags: [], attachments: [] };
+      });
+
       try {
         const response = await fetch("/api/ai", {
           method: "POST",
@@ -162,7 +176,7 @@ export default function AIBuddy({ notes, activeNote, open, onClose }: Props) {
             mode,
             noteId: note?.id,
             question,
-            workspace: notesRef.current,
+            workspace,
           }),
         });
         let data: { text?: string; error?: string } = {};
@@ -258,7 +272,9 @@ export default function AIBuddy({ notes, activeNote, open, onClose }: Props) {
         <button
           type="button"
           onClick={() => ask("summarize")}
-          disabled={busy || !activeNote}
+          aria-disabled={busy || !activeNote || activeLocked}
+          disabled={busy || !activeNote || activeLocked}
+          title={activeLocked ? "Unlock the note first" : undefined}
           className="folio-pill-action folio-press flex items-center gap-2 rounded-[3px] px-2 py-[6px] text-left text-[12px] text-ink-400 transition-colors hover:bg-folio-hover3 hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
         >
           <BookIcon size={13} className="shrink-0 text-ink-600" />

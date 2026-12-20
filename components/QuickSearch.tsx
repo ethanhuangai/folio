@@ -14,6 +14,7 @@ export type CommandItem = {
 
 type Props = {
   notes: Note[];
+  lockedIds: Set<string>;
   commands: CommandItem[];
   initialMode: "search" | "commands";
   closing?: boolean;
@@ -40,6 +41,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
 
 export default function QuickSearch({
   notes,
+  lockedIds,
   commands,
   initialMode,
   closing = false,
@@ -64,12 +66,15 @@ export default function QuickSearch({
     });
     if (!trimmed) return sorted;
     return sorted.filter((note) => {
-      const haystack = `${note.title} ${snippet(note.content)} ${note.tags
-        .map((tag) => `#${tag}`)
-        .join(" ")} ${note.tasks.map((task) => task.text).join(" ")}`.toLowerCase();
+      // A locked note matches by title only, so search cannot reveal its body.
+      const haystack = lockedIds.has(note.id)
+        ? note.title.toLowerCase()
+        : `${note.title} ${snippet(note.content)} ${note.tags
+            .map((tag) => `#${tag}`)
+            .join(" ")} ${note.tasks.map((task) => task.text).join(" ")}`.toLowerCase();
       return haystack.includes(trimmed);
     });
-  }, [notes, query]);
+  }, [notes, query, lockedIds]);
 
   const filteredCommands = useMemo(() => {
     const needle = commandQuery.toLowerCase();
@@ -203,12 +208,13 @@ export default function QuickSearch({
                 </button>
               ))
             : results.map((note, index) => {
-                const preview =
-                  snippet(note.content) ||
-                  note.tasks.map((task) => task.text).join(" · ") ||
-                  (note.tags.length > 0
-                    ? note.tags.map((tag) => `#${tag}`).join(" ")
-                    : "Empty note");
+                const preview = lockedIds.has(note.id)
+                  ? "Locked note · passcode needed"
+                  : snippet(note.content) ||
+                    note.tasks.map((task) => task.text).join(" · ") ||
+                    (note.tags.length > 0
+                      ? note.tags.map((tag) => `#${tag}`).join(" ")
+                      : "Empty note");
                 return (
                   <button
                     key={note.id}

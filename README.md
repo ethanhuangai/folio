@@ -23,6 +23,8 @@ Folio is a quiet, local-first note and to-do workspace with an AI helper. It is 
 - **Note templates** — Interview Notes, Article Outline, Pitch and Daily Plan. Start one from the command palette or quick capture, and add or edit templates in Settings. There is no template gallery on screen.
 - **Trash and Archive** — Delete moves a note to Trash for 30 days, where you can restore it or delete it forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Reach both from the command palette, the explorer footer or the note menu.
 - **Print and PDF** — print a note or save it as PDF from the note menu or the command palette. One clean paper layout with the Folded F mark and the purple accent.
+- **Backups** — Folio saves a local backup when you first open it each day, and you can run **Back up now** from Settings or the command palette. Backups live in `data/backups/` on your computer and hold notes, tasks, templates, attachments and your look settings. The last 10 are kept. Restore one in **Settings → Backups**: it asks first, saves a safety backup of your current data, then brings everything back. There is no cloud copy.
+- **Note lock** — lock a note with a passcode from its right-click menu or the command palette. A locked note shows a clean lock screen and its body stays hidden in the explorer, search, graph and AI Buddy until you unlock it for the session. Lock it again with **Lock now**, or remove the lock with the passcode or a local reset if you forget it. The lock is a privacy lock inside Folio; it does not encrypt the note on disk.
 - **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, archive, Trash, print, panel toggles and graph view.
 - **Commands and controls list** — open **Settings → Commands and controls** to see every shortcut and command in one quiet, read-only list, grouped by area.
 - **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
@@ -98,11 +100,12 @@ Get a key at https://aistudio.google.com/apikey and paste it into `.env.local` a
 
 Everything stays in the `data/` folder next to the app:
 
-- `workspace.json` holds notes, tasks, tags, archive and Trash state, and attachment records.
+- `workspace.json` holds notes, tasks, tags, archive and Trash state, attachment records and note lock hashes.
 - `attachments/` holds pasted or dropped files. It is created on the first attachment.
 - `templates.json` holds templates after you add or edit one in Settings. It is created on the first change; the four built-in templates live in code.
+- `backups/` holds local backups, one folder per backup, with the last 10 kept. A daily backup runs on first open. Note lock is a privacy lock inside the app: locked note text stays readable in `workspace.json` and in backups.
 
-Copy the `data/` folder to back up or move the whole vault, notes, attachments and templates together. `data/attachments/` and `data/templates.json` are ignored by Git; `data/workspace.json` is the tracked demo vault.
+Copy the `data/` folder to back up or move the whole vault, notes, attachments and templates together. `data/attachments/`, `data/templates.json` and `data/backups/` are ignored by Git; `data/workspace.json` is the tracked demo vault.
 
 ## Scripts
 
