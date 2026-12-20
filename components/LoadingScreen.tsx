@@ -112,23 +112,23 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
         )}
       </div>
 
-      {/* Quiet maker credit: readable, still well below the Folio logo. */}
+      {/* Quiet maker credit: the Forma logo (dark variant, blue gem), below the Folio logo. */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-7 flex justify-center ${
+        className={`pointer-events-none absolute inset-x-0 bottom-7 flex flex-col items-center gap-[7px] ${
           failed ? "" : "folio-caption-in"
         }`}
         style={failed ? undefined : { animationDelay: "260ms" }}
       >
-        <span className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.16em] text-[#f4f4f5]/60">
-          <svg
-            viewBox="0 0 20 20"
-            width={15}
-            height={15}
-            aria-hidden="true"
-            className="block shrink-0"
-          >
-            <path d="M2 2h10v6h6v10H2Z" fill="currentColor" />
-          </svg>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/brand/forma/forma-logo-dark.png"
+          alt="Forma"
+          width={432}
+          height={189}
+          draggable={false}
+          className="block h-[28px] w-auto select-none opacity-90"
+        />
+        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#f4f4f5]/55">
           A Forma tool
         </span>
       </div>
