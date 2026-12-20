@@ -4,14 +4,20 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.3.0] — 2026-12-20
+
+A quiet feature release: local backups and restore, a passcode note lock, and a small Forma credit on the loading screen.
 
 ### Added
 
 - Local backups in `data/backups/`: one folder per backup with notes, tasks, templates, attachments and saved look settings. A daily backup runs on first open, **Back up now** is in Settings and the command palette, and the last 10 backups are kept. Restore from **Settings → Backups** with a confirmation; a safety backup of current data is saved first. Command palette entries: **Back up now** and **Restore a backup…**. `lib/backup.ts`, `app/api/backups/route.ts`, `app/api/backups/restore/route.ts` and `components/BackupsPanel.tsx`.
-- Note lock: lock a note with a local passcode from the note right-click menu or the command palette. Locked notes show a lock screen and hide their body in the explorer, search, graph, print and AI Buddy until unlocked for the session. Use **Lock now** to lock again, remove the lock with the passcode, or use the local **Forgot passcode?** reset. Passcode data is a salted PBKDF2-SHA256 hash stored in `workspace.json`. The lock is a privacy lock inside the app and is not encryption at rest. `lib/lock.ts`, `components/LockDialog.tsx`.
-- Commands and controls dialog, README and `.gitignore` updated for backups and note lock.
+- Note lock: lock a note with a local passcode from the note right-click menu or the command palette. Locked notes show a lock screen and hide their body in the explorer, search, graph, print and AI Buddy until unlocked for the session. Locked notes are never sent to Gemini. Use **Lock now** to lock again, remove the lock with the passcode, or use the local **Forgot passcode?** reset. Passcode data is a salted PBKDF2-SHA256 hash stored in `workspace.json`. The lock is a privacy lock inside the app: it hides the note in Folio and does not encrypt files on disk. `lib/lock.ts`, `components/LockDialog.tsx`.
 - Loading screen has a quiet "A Forma tool" credit with the Forma logo (dark variant, blue gem) near the bottom. It fades in early so it stays readable for the whole loading screen, and respects reduced motion. `public/brand/forma/forma-logo-dark.png`.
+
+### Changed
+
+- Commands and controls dialog, README and `.gitignore` updated for backups and note lock.
+- `package.json` and `package-lock.json` are version 1.3.0. README updated for backups, note lock, the loading credit and the current `data/` layout.
 
 ## [1.2.0] — 2026-12-19
 
@@ -48,6 +54,7 @@ A quiet feature pass: attachments, templates, Trash and Archive, and print.
 - Backup: copy the `data/` folder to keep notes, attachments and templates together.
 - README updated for the new features, storage layout and project structure.
 
+[1.3.0]: https://github.com/ethanhuangai/folio/releases/tag/v1.3.0
 [1.2.0]: https://github.com/ethanhuangai/folio/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ethanhuangai/folio/releases/tag/v1.1.0
 

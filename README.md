@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/Tailwind_CSS-3-06b6d4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
 </p>
 
-Folio is a quiet, local-first note and to-do workspace with an AI helper. It is built for focused writing: open a note, think, and keep your tasks beside it. Everything is saved to one JSON file on your computer.
+Folio is a quiet, local-first note and to-do workspace with an AI helper. It is built for focused writing: open a note, think, and keep your tasks beside it. Everything stays in a local `data/` folder on your computer.
 
 ## What it does
 
@@ -23,9 +23,9 @@ Folio is a quiet, local-first note and to-do workspace with an AI helper. It is 
 - **Note templates** — Interview Notes, Article Outline, Pitch and Daily Plan. Start one from the command palette or quick capture, and add or edit templates in Settings. There is no template gallery on screen.
 - **Trash and Archive** — Delete moves a note to Trash for 30 days, where you can restore it or delete it forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Reach both from the command palette, the explorer footer or the note menu.
 - **Print and PDF** — print a note or save it as PDF from the note menu or the command palette. One clean paper layout with the Folded F mark and the purple accent.
-- **Backups** — Folio saves a local backup when you first open it each day, and you can run **Back up now** from Settings or the command palette. Backups live in `data/backups/` on your computer and hold notes, tasks, templates, attachments and your look settings. The last 10 are kept. Restore one in **Settings → Backups**: it asks first, saves a safety backup of your current data, then brings everything back. There is no cloud copy.
-- **Note lock** — lock a note with a passcode from its right-click menu or the command palette. A locked note shows a clean lock screen and its body stays hidden in the explorer, search, graph and AI Buddy until you unlock it for the session. Lock it again with **Lock now**, or remove the lock with the passcode or a local reset if you forget it. The lock is a privacy lock inside Folio; it does not encrypt the note on disk.
-- **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, archive, Trash, print, panel toggles and graph view.
+- **Backups and restore** — Folio saves a local backup when you first open it each day, and you can run **Back up now** from Settings or the command palette. Backups live in `data/backups/` on your computer and hold notes, tasks, templates, attachments and your look settings. The last 10 are kept. Restore one in **Settings → Backups** or with **Restore a backup…** in the command palette: it asks first, saves a safety backup of your current data, then brings everything back. There is no cloud copy.
+- **Note lock** — lock a note with a local passcode from its right-click menu or the command palette. A locked note shows a clean lock screen and its body stays hidden in the explorer, search, graph, print and AI Buddy until you unlock it for the session. Locked notes are never sent to Gemini. Lock it again with **Lock now**, or remove the lock with the passcode or a local reset if you forget it. The lock hides the note inside Folio only; it does not encrypt the note on disk, and locked text stays readable in `workspace.json` and in backups.
+- **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, lock or unlock a note, back up now, restore a backup, archive, Trash, print, panel toggles and graph view.
 - **Commands and controls list** — open **Settings → Commands and controls** to see every shortcut and command in one quiet, read-only list, grouped by area.
 - **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
 - **Focus mode and typewriter scrolling** — hide the rest of the workspace, and keep the line you type near the middle of the screen.
@@ -33,6 +33,7 @@ Folio is a quiet, local-first note and to-do workspace with an AI helper. It is 
 - **Graph view** — see notes and wikilinks as a small force-directed graph. Click a node to open it.
 - **Export** — copy a note as Markdown or export it as a `.md` file from the note menu. Attachment links stay in the Markdown as `attachments/<file>` paths.
 - **Four looks** — Default Dark, Default Light, Glass Dark and Glass Light, with a dark opening animation and gentle motion. Reduced-motion settings are respected.
+- **Loading credit** — the opening screen shows the Folded F animation and, near the bottom, a quiet "A Forma tool" line with the Forma logo in its blue-gem dark variant.
 
 ## Four looks
 
@@ -46,10 +47,11 @@ Folio has two independent choices in **Settings → Appearance**: **Style** (Def
 - **Default** is the matte Folio look: flat surfaces, square corners and quiet borders.
 - **Glass** floats each pane as frosted glass with squircle corners, a pill ribbon and tab bar, circular buttons, soft highlights and shadows. In Dark it is black glass; in Light it is bright white glass over pale gray.
 - Switch in **Settings → Appearance** (gear in the ribbon, or `Ctrl+,`). The choice is saved on this computer and restored before the first paint.
+- The opening screen is always the dark Folded F animation, whatever look is chosen. It ends with the small Forma credit at the bottom.
 
 ## Shortcuts
 
-Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls** to see every shortcut and command in the app, including actions without a shortcut.
+Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls** to see every shortcut and command in the app, including actions without a shortcut. Note lock and backup actions have no default key: run them from the command palette, the note right-click menu or Settings.
 
 | Shortcut | Action |
 | --- | --- |
@@ -74,7 +76,7 @@ Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls*
 | Styling | Tailwind CSS with CSS variables for the four looks |
 | Graph | `react-force-graph-2d` on a 2D canvas |
 | AI | Google Gemini through `@google/genai` |
-| Storage | Local files: `data/workspace.json`, `data/attachments/` and `data/templates.json` |
+| Storage | Local files: `data/workspace.json`, `data/attachments/`, `data/templates.json` and `data/backups/` |
 
 ## Getting started
 
@@ -103,9 +105,11 @@ Everything stays in the `data/` folder next to the app:
 - `workspace.json` holds notes, tasks, tags, archive and Trash state, attachment records and note lock hashes.
 - `attachments/` holds pasted or dropped files. It is created on the first attachment.
 - `templates.json` holds templates after you add or edit one in Settings. It is created on the first change; the four built-in templates live in code.
-- `backups/` holds local backups, one folder per backup, with the last 10 kept. A daily backup runs on first open. Note lock is a privacy lock inside the app: locked note text stays readable in `workspace.json` and in backups.
+- `backups/` holds local backups, one folder per backup, with the last 10 kept. A daily backup runs on first open. Each backup holds `workspace.json`, `templates.json`, `attachments/` and a `manifest.json` with the date, size and saved look settings.
 
-Copy the `data/` folder to back up or move the whole vault, notes, attachments and templates together. `data/attachments/`, `data/templates.json` and `data/backups/` are ignored by Git; `data/workspace.json` is the tracked demo vault.
+Note lock is a privacy lock inside the app. It hides a locked note in Folio and keeps it out of AI Buddy, but it does not encrypt files on disk: locked note text stays readable in `workspace.json` and in backups.
+
+Copy the `data/` folder to back up or move the whole vault, notes, attachments, templates and backups together. `data/attachments/`, `data/templates.json` and `data/backups/` are ignored by Git; `data/workspace.json` is the tracked demo vault.
 
 ## Scripts
 
@@ -122,15 +126,18 @@ Copy the `data/` folder to back up or move the whole vault, notes, attachments a
 app/                  App Router page, global styles and API routes
   api/ai/             AI Buddy route (Gemini)
   api/attachments/    Save, serve and remove note attachments
+  api/backups/        Create, list and restore local backups
   api/templates/      Read and write data/templates.json
   api/workspace/      Read and write data/workspace.json
-components/           AppShell, Ribbon, Explorer, Editor, PrintSheet, VaultDialog, Settings, ...
+components/           AppShell, Ribbon, Explorer, Editor, BackupsPanel, LockDialog, PrintSheet, VaultDialog, Settings, ...
 data/workspace.json   Saved notes and tasks
 data/attachments/     Local attachments (created on first attach, ignored by Git)
 data/templates.json   Edited templates (created on first change, ignored by Git)
+data/backups/         Local backups (created on first open, ignored by Git)
 docs/screenshots/     Workspace screenshots for the four looks
-lib/                  Store, Markdown, wikilinks, tags, attachments, templates, vault, export and types
+lib/                  Store, backup, lock, Markdown, wikilinks, tags, attachments, templates, vault, export and types
 public/brand/folio/   Logo lockups, app tile exports and the Folio mark
+public/brand/forma/   Forma logo used on the loading screen
 ```
 
 `components/AppShell.tsx` owns the workspace state, tabs and shortcuts. `lib/store.ts` owns reads and writes to the JSON store. `app/globals.css` holds the tokens and rules for all four looks.
