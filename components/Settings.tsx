@@ -3,7 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, NoteType } from "@/lib/types";
-import { CheckIcon, ChecklistIcon, CloseIcon, NoteIcon, SettingsIcon } from "./icons";
+import {
+  CheckIcon,
+  ChecklistIcon,
+  ChevronIcon,
+  CloseIcon,
+  CommandIcon,
+  NoteIcon,
+  RestoreIcon,
+  SettingsIcon,
+} from "./icons";
 import BackupsPanel from "./BackupsPanel";
 import CommandsDialog from "./CommandsDialog";
 
@@ -22,9 +31,11 @@ type Props = {
   onClose: () => void;
 };
 
+type SettingsSection = "appearance" | "templates" | "backups";
+
 const STYLES: { id: FolioStyle; name: string; description: string }[] = [
-  { id: "default", name: "Default", description: "Matte and flat." },
-  { id: "glass", name: "Glass", description: "Frosted with soft blur." },
+  { id: "default", name: "Default", description: "Matte and sharp." },
+  { id: "glass", name: "Glass", description: "Frosted materials." },
 ];
 
 const MODES: { id: FolioMode; name: string; description: string }[] = [
@@ -34,63 +45,26 @@ const MODES: { id: FolioMode; name: string; description: string }[] = [
 
 const NEW_TEMPLATE = "__new__";
 
-/** Small swatch that shows one of the four looks: Default/Glass x Dark/Light. */
+/** Miniature of one look, drawn with the same tonal logic as the app. */
 function LookPreview({ style, mode }: { style: FolioStyle; mode: FolioMode }) {
-  if (style === "default" && mode === "light") {
-    return (
-      <span
-        aria-hidden="true"
-        className="relative block h-[58px] overflow-hidden rounded-[3px] border border-[#e4e4e7] bg-[#fafafa]"
-      >
-        <span className="absolute inset-y-0 left-0 w-[26%] border-r border-[#e4e4e7] bg-[#f3f3f4]" />
-        <span className="absolute inset-y-0 left-[26%] right-0 bg-[#ffffff]" />
-        <span className="absolute left-[34%] top-[15px] h-[3px] w-[30%] rounded-full bg-[#7c3aed]" />
-        <span className="absolute left-[34%] top-[25px] h-[2px] w-[46%] rounded-full bg-[#a1a1aa]" />
-        <span className="absolute left-[34%] top-[32px] h-[2px] w-[36%] rounded-full bg-[#d4d4d8]" />
-      </span>
-    );
-  }
-
-  if (style === "default") {
-    return (
-      <span
-        aria-hidden="true"
-        className="relative block h-[58px] overflow-hidden rounded-[3px] border border-[#2a2a2a] bg-[#181818]"
-      >
-        <span className="absolute inset-y-0 left-0 w-[26%] border-r border-[#2a2a2a] bg-[#181818]" />
-        <span className="absolute inset-y-0 left-[26%] right-0 bg-[#1e1e1e]" />
-        <span className="absolute left-[34%] top-[15px] h-[3px] w-[30%] rounded-full bg-[#7c3aed]" />
-        <span className="absolute left-[34%] top-[25px] h-[2px] w-[46%] rounded-full bg-[#4a4a52]" />
-        <span className="absolute left-[34%] top-[32px] h-[2px] w-[36%] rounded-full bg-[#34343b]" />
-      </span>
-    );
-  }
-
-  if (mode === "light") {
-    return (
-      <span
-        aria-hidden="true"
-        className="relative block h-[58px] overflow-hidden rounded-[3px] border border-[#d5dae0] bg-[linear-gradient(155deg,#f6f7f9_0%,#e9edf1_55%,#dfe4ea_100%)]"
-      >
-        <span className="absolute -left-3 -top-5 h-12 w-16 rounded-full bg-white/80 blur-[10px]" />
-        <span className="absolute inset-1.5 rounded-[10px] border border-white/80 bg-white/55 shadow-[0_4px_10px_rgba(24,24,27,0.10)]" />
-        <span className="absolute bottom-3 left-3 top-3 w-[18px] rounded-[7px] border border-white/85 bg-white/70" />
-        <span className="absolute left-[44%] top-[38%] h-[3px] w-[34%] rounded-full bg-[#7c3aed]" />
-        <span className="absolute left-[44%] top-[54%] h-[2px] w-[24%] rounded-full bg-[#71717a]" />
-      </span>
-    );
-  }
-
   return (
-    <span
-      aria-hidden="true"
-      className="relative block h-[58px] overflow-hidden rounded-[3px] border border-white/20 bg-[linear-gradient(155deg,#191919_0%,#0e0e0e_55%,#080808_100%)]"
-    >
-      <span className="absolute -left-3 -top-5 h-12 w-16 rounded-full bg-white/[0.08] blur-[10px]" />
-      <span className="absolute inset-1.5 rounded-[10px] border border-white/20 bg-white/[0.07]" />
-      <span className="absolute bottom-3 left-3 top-3 w-[18px] rounded-[7px] border border-white/25 bg-white/[0.16]" />
-      <span className="absolute left-[44%] top-[38%] h-[3px] w-[34%] rounded-full bg-white/70" />
-      <span className="absolute left-[44%] top-[54%] h-[2px] w-[24%] rounded-full bg-white/30" />
+    <span className="f-look-preview" data-look={`${style}-${mode}`} aria-hidden="true">
+      <span className="f-lp-ribbon">
+        <span className="f-lp-dot is-top" />
+        <span className="f-lp-dot" />
+        <span className="f-lp-dot" />
+      </span>
+      <span className="f-lp-side">
+        <span className="f-lp-mark" />
+        <span className="f-lp-line" />
+        <span className="f-lp-line is-short" />
+      </span>
+      <span className="f-lp-main">
+        <span className="f-lp-line is-title" />
+        <span className="f-lp-line" />
+        <span className="f-lp-line is-short" />
+        <span className="f-lp-line is-accent" />
+      </span>
     </span>
   );
 }
@@ -105,34 +79,32 @@ type OptionProps = {
   description: string;
 };
 
-function OptionCard({ radioName, value, selected, onChange, preview, name, description }: OptionProps) {
+function OptionCard({
+  radioName,
+  value,
+  selected,
+  onChange,
+  preview,
+  name,
+  description,
+}: OptionProps) {
   return (
-    <label className="block cursor-default">
+    <label className="f-look-option">
       <input
         type="radio"
         name={radioName}
         value={value}
         checked={selected}
         onChange={onChange}
-        className="peer sr-only"
+        className="sr-only"
       />
-      <span
-        data-selected={selected}
-        className={`folio-theme-card relative block rounded-[5px] border p-2 text-left transition-colors duration-150 ease-folio peer-checked:border-[#a78bfa]/70 peer-checked:bg-folio-soft peer-focus-visible:outline peer-focus-visible:outline-[1.5px] peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#a78bfa] ${
-          selected
-            ? "border-[#a78bfa]/70 bg-folio-soft"
-            : "border-ink-800 bg-transparent hover:bg-folio-hover"
-        }`}
-      >
+      <span data-selected={selected} className="f-look-card">
         {preview}
-        <span className="mt-2.5 block text-[12px] font-medium text-ink-100">{name}</span>
-        <span className="mt-1 block text-[11px] leading-relaxed text-ink-500">{description}</span>
+        <span className="f-look-name">{name}</span>
+        <span className="f-look-desc">{description}</span>
         {selected ? (
-          <span
-            aria-hidden="true"
-            className="folio-check-badge absolute right-2.5 top-2.5 grid h-4 w-4 place-items-center rounded-full bg-[#a78bfa] text-[#181818]"
-          >
-            <CheckIcon size={10} />
+          <span aria-hidden="true" className="f-look-check">
+            <CheckIcon size={11} />
           </span>
         ) : null}
       </span>
@@ -156,8 +128,10 @@ export default function Settings({
 }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const backupsRef = useRef<HTMLElement>(null);
 
+  const [section, setSection] = useState<SettingsSection>(
+    focusSection === "backups" ? "backups" : "appearance",
+  );
   const [controlsOpen, setControlsOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState("");
@@ -173,11 +147,7 @@ export default function Settings({
   }, []);
 
   useEffect(() => {
-    if (focusSection !== "backups") return;
-    const frame = requestAnimationFrame(() => {
-      backupsRef.current?.scrollIntoView({ block: "start" });
-    });
-    return () => cancelAnimationFrame(frame);
+    if (focusSection === "backups") setSection("backups");
   }, [focusSection]);
 
   useEffect(() => {
@@ -257,253 +227,318 @@ export default function Settings({
     if (editingId === template.id) setEditingId(null);
   };
 
+  const goToSection = (next: SettingsSection) => {
+    setEditingId(null);
+    setSection(next);
+    requestAnimationFrame(() => {
+      const active = dialogRef.current?.querySelector<HTMLElement>(
+        `[data-section="${next}"]`,
+      );
+      active?.focus();
+    });
+  };
+
   return (
-    <div
-      data-state={closing ? "closing" : "open"}
-      className="folio-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[10vh]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !closing) onClose();
-      }}
-    >
+    <>
       <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="folio-settings-title"
-        onKeyDown={keepFocusInside}
-        className="folio-settings folio-dialog folio-glass flex max-h-[84vh] w-full max-w-[420px] flex-col overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+        data-state={closing ? "closing" : "open"}
+        className="f-overlay"
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !closing) onClose();
+        }}
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-folio-line pl-4 pr-2">
-          <div className="flex items-center gap-2">
-            <SettingsIcon size={14} className="text-ink-500" />
-            <h2 id="folio-settings-title" className="text-[12.5px] font-medium text-ink-100">
+        <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="folio-settings-title"
+          onKeyDown={keepFocusInside}
+          className="f-dialog f-settings"
+        >
+          <header className="f-dialog-head">
+            <h2 id="folio-settings-title" className="f-dialog-title">
+              <SettingsIcon size={16} />
               Settings
             </h2>
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            aria-label="Close settings"
-            title="Close settings (Esc)"
-            onClick={() => {
-              if (!closing) onClose();
-            }}
-            className="folio-press grid h-7 w-7 place-items-center rounded-[3px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
-          >
-            <CloseIcon size={14} />
-          </button>
-        </header>
+            <button
+              ref={closeRef}
+              type="button"
+              aria-label="Close settings"
+              title="Close settings (Esc)"
+              onClick={() => {
+                if (!closing) onClose();
+              }}
+              className="f-icon-btn"
+            >
+              <CloseIcon size={15} />
+            </button>
+          </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <fieldset>
-            <legend className="mb-1 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-              Appearance
-            </legend>
-            <p className="mb-3 text-[11.5px] leading-relaxed text-ink-500">
-              Choose a style and a mode. The change applies at once and is saved on this computer.
-            </p>
-
-            <fieldset>
-              <legend className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-                Style
-              </legend>
-              <div className="folio-theme-grid grid grid-cols-2 gap-2.5">
-                {STYLES.map((entry) => (
-                  <OptionCard
-                    key={entry.id}
-                    radioName="folio-style"
-                    value={entry.id}
-                    selected={style === entry.id}
-                    onChange={() => onStyle(entry.id)}
-                    preview={<LookPreview style={entry.id} mode={mode} />}
-                    name={entry.name}
-                    description={entry.description}
-                  />
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="mt-4">
-              <legend className="mb-2 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-                Mode
-              </legend>
-              <div className="folio-theme-grid grid grid-cols-2 gap-2.5">
-                {MODES.map((entry) => (
-                  <OptionCard
-                    key={entry.id}
-                    radioName="folio-mode"
-                    value={entry.id}
-                    selected={mode === entry.id}
-                    onChange={() => onMode(entry.id)}
-                    preview={<LookPreview style={style} mode={entry.id} />}
-                    name={entry.name}
-                    description={entry.description}
-                  />
-                ))}
-              </div>
-            </fieldset>
-          </fieldset>
-
-          <section className="mt-5 border-t border-folio-line pt-4">
-            <div className="mb-1 flex items-center justify-between">
-              <h3 className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-                Templates
-              </h3>
-              {editingId === null ? (
+          <div className="f-settings-body">
+            <nav aria-label="Settings sections" className="f-settings-nav">
+              <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-0.5">
                 <button
                   type="button"
-                  onClick={startNewTemplate}
-                  className="folio-press rounded-[3px] px-1.5 py-[2px] text-[10.5px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
+                  role="tab"
+                  id="settings-tab-appearance"
+                  aria-controls="settings-panel-appearance"
+                  aria-selected={section === "appearance"}
+                  data-section="appearance"
+                  onClick={() => goToSection("appearance")}
+                  className="f-settings-tab"
                 >
-                  New template
+                  <SettingsIcon size={15} />
+                  Appearance
                 </button>
-              ) : null}
-            </div>
-            <p className="mb-2.5 text-[11.5px] leading-relaxed text-ink-500">
-              Use a template from the command palette or quick capture.
-            </p>
+                <button
+                  type="button"
+                  role="tab"
+                  id="settings-tab-templates"
+                  aria-controls="settings-panel-templates"
+                  aria-selected={section === "templates"}
+                  data-section="templates"
+                  onClick={() => goToSection("templates")}
+                  className="f-settings-tab"
+                >
+                  <NoteIcon size={15} />
+                  Templates
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  id="settings-tab-backups"
+                  aria-controls="settings-panel-backups"
+                  aria-selected={section === "backups"}
+                  data-section="backups"
+                  onClick={() => goToSection("backups")}
+                  className="f-settings-tab"
+                >
+                  <RestoreIcon size={15} />
+                  Backups
+                </button>
+              </div>
 
-            {editingId !== null ? (
-              <div className="rounded-[4px] border border-ink-800 p-2.5">
-                <label className="block text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
-                  Name
-                  <input
-                    value={draftName}
-                    onChange={(event) => setDraftName(event.target.value)}
-                    maxLength={80}
-                    placeholder="Template name"
-                    spellCheck={false}
-                    className="mt-1 block w-full rounded-[3px] border border-ink-800 bg-folio-sunken px-2 py-1.5 text-[12px] font-normal normal-case tracking-normal text-ink-200 outline-none placeholder:text-ink-600 focus:border-[#a78bfa]"
-                  />
-                </label>
+              <div className="f-settings-nav-spacer" />
+              <div className="f-settings-nav-sep" />
+              <button
+                type="button"
+                onClick={() => setControlsOpen(true)}
+                className="f-settings-nav-link"
+              >
+                <span className="flex min-w-0 items-start gap-2">
+                  <CommandIcon size={14} className="mt-0.5 shrink-0" />
+                  <span>Commands and controls</span>
+                </span>
+                <ChevronIcon size={13} className="shrink-0" />
+              </button>
+            </nav>
 
-                <div className="mt-2.5 flex items-center gap-2">
-                  <span className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
-                    Type
-                  </span>
-                  <div className="flex items-center gap-1" role="group" aria-label="Template type">
-                    {(["note", "todo"] as NoteType[]).map((entry) => (
-                      <button
-                        key={entry}
-                        type="button"
-                        aria-pressed={draftType === entry}
-                        onClick={() => setDraftType(entry)}
-                        className={`folio-press rounded-[3px] px-2 py-[3px] text-[11px] transition-colors ${
-                          draftType === entry
-                            ? "bg-folio-strong text-ink-100"
-                            : "text-ink-500 hover:bg-folio-hover hover:text-ink-300"
-                        }`}
-                      >
-                        {entry === "note" ? "Note" : "Todo list"}
-                      </button>
+            {section === "appearance" ? (
+              <div
+                role="tabpanel"
+                id="settings-panel-appearance"
+                aria-labelledby="settings-tab-appearance"
+                className="f-settings-panel"
+              >
+                <h3 className="f-pane-title">Appearance</h3>
+                <p className="f-pane-desc">
+                  Choose a style and a mode. Changes apply at once and stay on this computer.
+                </p>
+
+                <fieldset>
+                  <legend className="f-settings-label">Style</legend>
+                  <div className="f-look-grid">
+                    {STYLES.map((entry) => (
+                      <OptionCard
+                        key={entry.id}
+                        radioName="folio-style"
+                        value={entry.id}
+                        selected={style === entry.id}
+                        onChange={() => onStyle(entry.id)}
+                        preview={<LookPreview style={entry.id} mode={mode} />}
+                        name={entry.name}
+                        description={entry.description}
+                      />
                     ))}
                   </div>
-                </div>
+                </fieldset>
 
-                <label className="mt-2.5 block text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
-                  Starting text
-                  <textarea
-                    value={draftContent}
-                    onChange={(event) => setDraftContent(event.target.value)}
-                    rows={7}
-                    placeholder="Markdown for the new note…"
-                    spellCheck={false}
-                    className="mt-1 block w-full resize-y rounded-[3px] border border-ink-800 bg-folio-sunken px-2 py-1.5 font-mono text-[11.5px] font-normal normal-case leading-relaxed tracking-normal text-ink-300 outline-none placeholder:text-ink-600 focus:border-[#a78bfa]"
-                  />
-                </label>
-
-                <div className="mt-2.5 flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setEditingId(null)}
-                    className="folio-press rounded-[3px] px-2 py-[4px] text-[11.5px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    disabled={!draftName.trim()}
-                    onClick={saveTemplate}
-                    className="folio-primary-pill folio-press rounded-[3px] bg-folio-raise px-2.5 py-[4px] text-[11.5px] text-ink-200 hover:bg-ink-800 disabled:opacity-40 disabled:hover:bg-folio-raise"
-                  >
-                    Save template
-                  </button>
-                </div>
+                <fieldset>
+                  <legend className="f-settings-label">Mode</legend>
+                  <div className="f-look-grid">
+                    {MODES.map((entry) => (
+                      <OptionCard
+                        key={entry.id}
+                        radioName="folio-mode"
+                        value={entry.id}
+                        selected={mode === entry.id}
+                        onChange={() => onMode(entry.id)}
+                        preview={<LookPreview style={style} mode={entry.id} />}
+                        name={entry.name}
+                        description={entry.description}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
               </div>
-            ) : (
-              <ul className="flex flex-col gap-[1px]">
-                {templates.map((template) => (
-                  <li
-                    key={template.id}
-                    className="flex items-center gap-2 rounded-[3px] px-1.5 py-[5px] transition-colors hover:bg-folio-hover"
-                  >
-                    {template.type === "todo" ? (
-                      <ChecklistIcon size={13} className="shrink-0 text-ink-600" />
-                    ) : (
-                      <NoteIcon size={13} className="shrink-0 text-ink-600" />
-                    )}
-                    <span className="min-w-0 flex-1 truncate text-[12px] text-ink-300">
-                      {template.name}
-                    </span>
+            ) : null}
+
+            {section === "templates" ? (
+              <div
+                role="tabpanel"
+                id="settings-panel-templates"
+                aria-labelledby="settings-tab-templates"
+                className="f-settings-panel"
+              >
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <h3 className="f-pane-title">Templates</h3>
+                    <p className="f-pane-desc">
+                      Use a template from the command palette or quick capture.
+                    </p>
+                  </div>
+                  {editingId === null ? (
                     <button
                       type="button"
-                      onClick={() => startEditTemplate(template)}
-                      className="folio-press rounded-[3px] px-1.5 py-[2px] text-[10.5px] text-ink-500 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
+                      onClick={startNewTemplate}
+                      className="f-btn f-btn-sm shrink-0"
                     >
-                      Edit
+                      New template
                     </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete template ${template.name}`}
-                      onClick={() => deleteTemplate(template)}
-                      className="folio-press rounded-[3px] px-1.5 py-[2px] text-[10.5px] text-ink-600 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
-                    >
-                      Delete
-                    </button>
-                  </li>
-                ))}
-                {templates.length === 0 ? (
-                  <li className="px-1.5 py-1 text-[11.5px] text-ink-600">
-                    No templates. Add one to start notes faster.
-                  </li>
-                ) : null}
-              </ul>
-            )}
-          </section>
+                  ) : null}
+                </div>
 
-          <section ref={backupsRef} className="mt-5 border-t border-folio-line pt-4">
-            <BackupsPanel
-              snapshot={settingsSnapshot}
-              onNotice={onNotice}
-              onRestored={onRestored}
-            />
-          </section>
+                {editingId !== null ? (
+                  <div className="f-form mt-6">
+                    <label className="f-field">
+                      <span className="f-field-label">Name</span>
+                      <input
+                        value={draftName}
+                        onChange={(event) => setDraftName(event.target.value)}
+                        maxLength={80}
+                        placeholder="Template name"
+                        spellCheck={false}
+                        className="f-input"
+                      />
+                    </label>
 
-          <section className="mt-5 border-t border-folio-line pt-4">
-            <button
-              type="button"
-              onClick={() => setControlsOpen(true)}
-              className="folio-press flex w-full items-center justify-between gap-3 rounded-[4px] border border-ink-800 px-2.5 py-2 text-left transition-colors hover:bg-folio-hover"
-            >
-              <span>
-                <span className="block text-[12px] text-ink-300">Commands and controls</span>
-                <span className="block text-[11px] text-ink-500">
-                  See every shortcut and command.
-                </span>
-              </span>
-              <span aria-hidden="true" className="shrink-0 text-[11px] text-ink-600">
-                View
-              </span>
-            </button>
-          </section>
+                    <div className="f-field">
+                      <span className="f-field-label">Type</span>
+                      <div className="f-seg self-start" role="group" aria-label="Template type">
+                        {(["note", "todo"] as NoteType[]).map((entry) => (
+                          <button
+                            key={entry}
+                            type="button"
+                            aria-pressed={draftType === entry}
+                            onClick={() => setDraftType(entry)}
+                            className="f-seg-btn"
+                          >
+                            {entry === "note" ? "Note" : "Todo list"}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <label className="f-field">
+                      <span className="f-field-label">Starting text</span>
+                      <textarea
+                        value={draftContent}
+                        onChange={(event) => setDraftContent(event.target.value)}
+                        rows={8}
+                        placeholder="Markdown for the new note…"
+                        spellCheck={false}
+                        className="f-textarea font-mono text-[12px] leading-relaxed"
+                      />
+                    </label>
+
+                    <div className="f-form-actions">
+                      <button
+                        type="button"
+                        onClick={() => setEditingId(null)}
+                        className="f-btn f-btn-sm f-btn-quiet"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!draftName.trim()}
+                        onClick={saveTemplate}
+                        className="f-btn f-btn-sm f-btn-primary"
+                      >
+                        Save template
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <ul className="f-rows">
+                    {templates.map((template) => (
+                      <li key={template.id} className="f-list-row">
+                        <span className="f-list-icon">
+                          {template.type === "todo" ? (
+                            <ChecklistIcon size={15} />
+                          ) : (
+                            <NoteIcon size={15} />
+                          )}
+                        </span>
+                        <span className="f-list-main">
+                          <span className="f-list-title">{template.name}</span>
+                          <span className="f-list-sub">
+                            {template.type === "todo" ? "Todo list" : "Note"}
+                          </span>
+                        </span>
+                        <span className="f-row-actions">
+                          <button
+                            type="button"
+                            onClick={() => startEditTemplate(template)}
+                            className="f-link-btn"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Delete template ${template.name}`}
+                            onClick={() => deleteTemplate(template)}
+                            className="f-link-btn hover:!text-[var(--danger)]"
+                          >
+                            Delete
+                          </button>
+                        </span>
+                      </li>
+                    ))}
+                    {templates.length === 0 ? (
+                      <li className="f-count-note mt-0">
+                        No templates. Add one to start notes faster.
+                      </li>
+                    ) : null}
+                  </ul>
+                )}
+              </div>
+            ) : null}
+
+            {section === "backups" ? (
+              <div
+                role="tabpanel"
+                id="settings-panel-backups"
+                aria-labelledby="settings-tab-backups"
+                className="f-settings-panel"
+              >
+                <h3 className="f-pane-title">Backups</h3>
+                <BackupsPanel
+                  snapshot={settingsSnapshot}
+                  onNotice={onNotice}
+                  onRestored={onRestored}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          <footer className="f-dialog-foot">
+            <span>Ctrl+, opens settings</span>
+            <span>Esc closes</span>
+          </footer>
         </div>
-
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-folio-line px-4 py-2 text-[10.5px] text-ink-600">
-          <span>Ctrl+, opens settings</span>
-          <span>Esc closes</span>
-        </footer>
       </div>
       {controlsOpen ? <CommandsDialog onClose={() => setControlsOpen(false)} /> : null}
-    </div>
+    </>
   );
 }

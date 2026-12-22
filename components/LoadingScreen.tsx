@@ -7,15 +7,8 @@ type Props = {
 };
 
 /*
- * Lockup geometry, measured from folio-logo-dark.png (1600x900):
- * the mark is the white F plus the floating purple square (no tile), spanning
- * x 230..560 y 285..615; the wordmark spans x 680..1139 y 361..523.
- *
- * The F is drawn as vector SVG in a 330x330 box (lockup coordinates minus
- * 230,285) with the square at x 295..330 y 0..35, so the square can fly in on
- * its own and land exactly where the static lockup has it. The wordmark is
- * cropped from the approved dark lockup image with CSS. The finished lockup
- * therefore matches folio-logo-dark.png exactly.
+ * The Folded F lockup is unchanged. The mark is vector SVG plus the wordmark
+ * crop from folio-logo-dark.png, so the final frame matches the brand asset.
  */
 const MARK_PX = 72;
 const SCALE = MARK_PX / 330;
@@ -29,15 +22,13 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
   return (
     <div
       data-loading-screen={state}
-      className={`folio-splash fixed inset-0 z-[100] grid place-items-center bg-[#1e1e1e] ${
-        state === "ready" ? "folio-splash-out pointer-events-none" : ""
-      }`}
+      className={`f-splash ${state === "ready" ? "f-splash-out pointer-events-none" : ""}`}
       role={failed ? "alert" : "status"}
       aria-live="polite"
       aria-busy={state === "loading"}
     >
       <div className="flex flex-col items-center">
-        <div className="flex items-center" role="img" aria-label="Folio">
+        <div className="f-splash-lockup" role="img" aria-label="Folio">
           <svg
             viewBox="0 0 330 330"
             width={MARK_PX}
@@ -48,7 +39,7 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
             <path
               d="M0 0 H243 L328.5 86 H77 V119 H237 V186 H77 V330 H0 Z"
               fill="#FFFFFF"
-              className={failed ? undefined : "folio-lockup-f"}
+              className={failed ? undefined : "f-lockup-f"}
             />
             <rect
               x="295"
@@ -56,12 +47,12 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
               width="35"
               height="35"
               fill="#A78BFA"
-              className={failed ? undefined : "folio-mark-spark"}
+              className={failed ? undefined : "f-mark-spark"}
             />
           </svg>
 
           <div
-            className={failed ? "relative overflow-hidden" : "folio-wordmark-in relative overflow-hidden"}
+            className={failed ? "relative overflow-hidden" : "f-wordmark-in relative overflow-hidden"}
             style={{
               width: WORDMARK.w * SCALE,
               height: WORDMARK.h * SCALE,
@@ -86,37 +77,28 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
         </div>
 
         {failed ? (
-          <div className="mt-6 flex max-w-[300px] flex-col items-center text-center">
-            <p className="text-[11.5px] leading-relaxed text-ink-500">
-              {error || "Folio could not open your workspace."}
-            </p>
+          <div className="f-splash-error">
+            <p>{error || "Folio could not open your workspace."}</p>
             {onRetry ? (
-              <button
-                type="button"
-                onClick={onRetry}
-                className="folio-press mt-4 rounded-[3px] border border-ink-800 px-2.5 py-[5px] text-[11.5px] text-ink-300 hover:bg-ink-800 hover:text-ink-100"
-              >
+              <button type="button" onClick={onRetry} className="f-btn f-btn-sm mt-4">
                 Try again
               </button>
             ) : null}
           </div>
         ) : (
           <>
-            <div className="folio-drawline-track mt-7 h-[2px] w-[140px] overflow-hidden rounded-full bg-ink-800">
-              <div className="folio-drawline-bar h-full w-full bg-accent-soft" />
+            <div className="f-drawline-track mt-7 h-[2px] w-[140px] overflow-hidden rounded-full bg-white/10">
+              <div className="f-drawline-bar h-full w-full bg-[#5B7CFA]" />
             </div>
-            <div className="folio-caption-in mt-3 pl-[0.18em] text-[10px] uppercase tracking-[0.18em] text-ink-600">
+            <div className="f-caption-in mt-3 text-[11px] uppercase tracking-[0.16em] text-[#8A93A0]">
               Opening workspace
             </div>
           </>
         )}
       </div>
 
-      {/* Quiet maker credit: the Forma logo (dark variant, blue gem), below the Folio logo. */}
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-7 flex flex-col items-center gap-[7px] ${
-          failed ? "" : "folio-caption-in"
-        }`}
+        className={`f-splash-credit ${failed ? "" : "f-caption-in"}`}
         style={failed ? undefined : { animationDelay: "260ms" }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -126,11 +108,8 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
           width={432}
           height={189}
           draggable={false}
-          className="block h-[28px] w-auto select-none opacity-90"
         />
-        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#f4f4f5]/55">
-          A Forma tool
-        </span>
+        <span>A Forma tool</span>
       </div>
     </div>
   );

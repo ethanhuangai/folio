@@ -9,14 +9,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#181818",
-  colorScheme: "dark",
+  themeColor: "#0F1115",
+  colorScheme: "dark light",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="h-full font-sans text-ink-100 antialiased">
+      <body className="h-full font-sans antialiased">
         {children}
         {/* Runs before hydration so the saved style and mode paint from the first frame.
             Old single values migrate: dark -> Default + Dark, glass -> Glass + Dark,

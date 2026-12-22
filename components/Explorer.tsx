@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { allTags } from "@/lib/tags";
 import type { Note, SortMode } from "@/lib/types";
 import {
   ArchiveIcon,
+  CheckIcon,
   ChecklistIcon,
   ChevronDownIcon,
   LockIcon,
+  MoreIcon,
   NoteIcon,
   PinIcon,
   PlusIcon,
@@ -41,19 +43,21 @@ function ContextItem({
   icon,
   label,
   onClick,
+  danger = false,
 }: {
   icon: React.ReactNode;
   label: string;
   onClick: () => void;
+  danger?: boolean;
 }) {
   return (
     <button
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="folio-menu-item flex w-full items-center gap-2 px-2.5 py-[6px] text-left text-[12px] text-ink-300 transition-colors hover:bg-folio-hover2 hover:text-ink-100"
+      className={`f-menu-item${danger ? " f-danger" : ""}`}
     >
-      <span className="grid h-4 w-4 shrink-0 place-items-center text-ink-600">{icon}</span>
+      <span className="f-menu-icon">{icon}</span>
       <span className="flex-1 truncate">{label}</span>
     </button>
   );
@@ -78,54 +82,45 @@ function NoteRow({
   locked,
   onOpen,
   onContextMenu,
+  onMore,
 }: {
   note: Note;
   active: boolean;
   locked: boolean;
   onOpen: (id: string) => void;
   onContextMenu: (event: React.MouseEvent, note: Note) => void;
+  onMore: (anchor: HTMLElement, note: Note) => void;
 }) {
   const openTasks = locked ? 0 : note.tasks.filter((task) => !task.done).length;
+  const Icon = locked ? LockIcon : note.type === "todo" ? ChecklistIcon : NoteIcon;
 
   return (
-    <button
-      type="button"
-      onClick={() => onOpen(note.id)}
-      onContextMenu={(event) => onContextMenu(event, note)}
-      title={note.title}
-      aria-current={active ? "page" : undefined}
-      className={`folio-note-row group flex h-[27px] w-full items-center gap-2 rounded-[3px] px-2 text-left text-[13px] transition-colors ${
-        active
-          ? "bg-ink-800 text-ink-100"
-          : "text-ink-300 hover:bg-folio-hover2 hover:text-ink-100"
-      }`}
-    >
-      {locked ? (
-        <LockIcon
-          size={13}
-          className={`transition-colors ${active ? "text-ink-400" : "text-ink-600 group-hover:text-ink-500"}`}
-        />
-      ) : note.type === "todo" ? (
-        <ChecklistIcon
-          size={14}
-          className={`transition-colors ${active ? "text-ink-400" : "text-ink-600 group-hover:text-ink-500"}`}
-        />
-      ) : (
-        <NoteIcon
-          size={14}
-          className={`transition-colors ${active ? "text-ink-400" : "text-ink-600 group-hover:text-ink-500"}`}
-        />
-      )}
-      <span className="truncate">{note.title}</span>
-      <span className="ml-auto flex shrink-0 items-center gap-1.5">
-        {note.pinned ? (
-          <PinIcon size={11} className="text-ink-500" />
-        ) : null}
-        {note.type === "todo" && openTasks > 0 ? (
-          <span className="text-[11px] tabular-nums text-ink-600">{openTasks}</span>
-        ) : null}
-      </span>
-    </button>
+    <div className="f-row">
+      <button
+        type="button"
+        onClick={() => onOpen(note.id)}
+        onContextMenu={(event) => onContextMenu(event, note)}
+        title={note.title}
+        aria-current={active ? "page" : undefined}
+        className="f-note-row"
+      >
+        <Icon size={15} className="f-note-row-icon" />
+        <span className="f-note-row-title">{note.title}</span>
+        <span className="f-note-badges">
+          {note.pinned ? <PinIcon size={12} /> : null}
+          {note.type === "todo" && openTasks > 0 ? <span>{openTasks}</span> : null}
+        </span>
+      </button>
+      <button
+        type="button"
+        aria-label={`Actions for ${note.title}`}
+        title="Note actions"
+        onClick={(event) => onMore(event.currentTarget, note)}
+        className="f-row-more"
+      >
+        <MoreIcon size={14} />
+      </button>
+    </div>
   );
 }
 
@@ -151,7 +146,9 @@ export default function Explorer({
   onRemoveLock,
 }: Props) {
   const [sort, setSort] = useState<SortMode>("updated");
+  const [sortOpen, setSortOpen] = useState(false);
   const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
+  const sortRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -164,15 +161,36 @@ export default function Explorer({
     }
   }, []);
 
-  const cycleSort = () => {
-    const next = SORT_ORDER[(SORT_ORDER.indexOf(sort) + 1) % SORT_ORDER.length];
+  const chooseSort = (next: SortMode) => {
     setSort(next);
+    setSortOpen(false);
     try {
       window.localStorage.setItem(SORT_KEY, next);
     } catch {
       // ignore
     }
   };
+
+  useEffect(() => {
+    if (!sortOpen) return;
+    const onDown = (event: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(event.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSortOpen(false);
+    };
+    const onBlur = () => setSortOpen(false);
+    document.addEventListener("mousedown", onDown);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [sortOpen]);
 
   useEffect(() => {
     if (!menu) return;
@@ -194,11 +212,22 @@ export default function Explorer({
     };
   }, [menu]);
 
+  const openMenuAt = (x: number, y: number, note: Note) => {
+    setMenu({
+      note,
+      x: Math.max(8, Math.min(x, window.innerWidth - 216)),
+      y: Math.max(8, Math.min(y, window.innerHeight - 300)),
+    });
+  };
+
   const openContextMenu = (event: React.MouseEvent, note: Note) => {
     event.preventDefault();
-    const x = Math.max(4, Math.min(event.clientX, window.innerWidth - 190));
-    const y = Math.max(4, Math.min(event.clientY, window.innerHeight - 232));
-    setMenu({ note, x, y });
+    openMenuAt(event.clientX, event.clientY, note);
+  };
+
+  const openMoreMenu = (anchor: HTMLElement, note: Note) => {
+    const rect = anchor.getBoundingClientRect();
+    openMenuAt(rect.right - 208, rect.bottom + 4, note);
   };
 
   const tags = useMemo(() => allTags(notes), [notes]);
@@ -222,10 +251,7 @@ export default function Explorer({
         sort === "created"
           ? timeValue(b.created) - timeValue(a.created)
           : timeValue(b.updated) - timeValue(a.updated);
-      return (
-        diff ||
-        a.title.localeCompare(b.title, undefined, { sensitivity: "base" })
-      );
+      return diff || a.title.localeCompare(b.title, undefined, { sensitivity: "base" });
     });
   }, [notes, activeTag, sort]);
 
@@ -234,59 +260,87 @@ export default function Explorer({
   const isEmptyFiltered = Boolean(activeTag) && visible.length === 0;
 
   return (
-    <aside
-      aria-label="File explorer"
-      className="folio-explorer folio-glass flex w-[240px] shrink-0 flex-col bg-ink-900"
-    >
-      <div className="flex h-9 shrink-0 items-center justify-between border-b border-folio-line pl-2.5 pr-1.5">
-        <div className="flex items-center gap-1.5 text-[11.5px] font-medium tracking-[0.06em] text-ink-400">
+    <aside aria-label="File explorer" className="f-explorer f-pane">
+      <div className="f-explorer-head">
+        <div className="f-explorer-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/brand/folio/folio-mark.svg"
             alt=""
-            width={15}
-            height={15}
+            width={18}
+            height={18}
             draggable={false}
-            className="folio-logo-tile h-[15px] w-[15px] select-none"
           />
-          <span className="uppercase">Folio</span>
+          <span>Folio</span>
         </div>
-        <button
-          type="button"
-          onClick={cycleSort}
-          title={`Sort by ${SORT_LABEL[sort].toLowerCase()} · click to change`}
-          aria-label={`Sort notes by ${SORT_LABEL[sort]}. Click to change.`}
-          className="folio-pill-btn folio-press flex items-center gap-1 rounded-[3px] px-1.5 py-[3px] text-[10.5px] text-ink-600 transition-colors hover:bg-folio-hover2 hover:text-ink-300"
-        >
-          {SORT_LABEL[sort]}
-          <ChevronDownIcon size={10} />
-        </button>
+
+        <div className="f-explorer-tools">
+          <button
+            type="button"
+            onClick={onCreateNote}
+            aria-label="New note"
+            title="New note (Alt+N)"
+            className="f-icon-btn"
+          >
+            <PlusIcon size={17} />
+          </button>
+
+          <div ref={sortRef} className="f-sort">
+            <button
+              type="button"
+              onClick={() => setSortOpen((value) => !value)}
+              aria-haspopup="menu"
+              aria-expanded={sortOpen}
+              title={`Sort by ${SORT_LABEL[sort].toLowerCase()}`}
+              className="f-sort-btn"
+            >
+              {SORT_LABEL[sort]}
+              <ChevronDownIcon size={12} />
+            </button>
+            {sortOpen ? (
+              <div role="menu" aria-label="Sort notes" className="f-menu f-sort-menu">
+                <div className="f-palette-label">Sort by</div>
+                {SORT_ORDER.map((option) => (
+                  <button
+                    key={option}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={sort === option}
+                    onClick={() => chooseSort(option)}
+                    className="f-menu-item"
+                  >
+                    <span className="flex-1">{SORT_LABEL[option]}</span>
+                    {sort === option ? (
+                      <CheckIcon size={12} className="f-sort-check" />
+                    ) : null}
+                  </button>
+                ))}
+                <div className="f-menu-sep" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setSortOpen(false);
+                    onCreateTodo();
+                  }}
+                  className="f-menu-item"
+                >
+                  <span className="f-menu-icon">
+                    <ChecklistIcon size={14} />
+                  </span>
+                  <span className="flex-1">New todo list</span>
+                </button>
+              </div>
+            ) : null}
+          </div>
+        </div>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-[1px] px-1.5 py-1.5">
-        <button
-          type="button"
-          onClick={onCreateNote}
-          className="folio-pill-btn folio-press flex items-center gap-1.5 rounded-[3px] px-2 py-[4px] text-left text-[12px] text-ink-400 transition-colors hover:bg-folio-hover2 hover:text-ink-100"
-        >
-          <PlusIcon size={13} className="text-ink-500" />
-          New Note
-        </button>
-        <button
-          type="button"
-          onClick={onCreateTodo}
-          className="folio-pill-btn folio-press flex items-center gap-1.5 rounded-[3px] px-2 py-[4px] text-left text-[12px] text-ink-400 transition-colors hover:bg-folio-hover2 hover:text-ink-100"
-        >
-          <PlusIcon size={13} className="text-ink-500" />
-          New Todo List
-        </button>
-      </div>
-
-      <div className="flex-1 overflow-y-auto px-1.5 pb-4">
+      <div className="f-explorer-scroll">
         {notes.length === 0 ? (
-          <div className="px-2 py-6">
-            <p className="text-[12px] text-ink-400">Your vault is empty.</p>
-            <p className="mt-1 text-[11px] leading-relaxed text-ink-600">
+          <div className="px-2 py-4">
+            <p className="f-empty-title">Your vault is empty.</p>
+            <p className="f-empty-copy mx-0">
               Start with a note, or press Ctrl+K and type a name.
             </p>
           </div>
@@ -294,10 +348,8 @@ export default function Explorer({
           <>
             {tags.length > 0 ? (
               <>
-                <div className="px-2 pb-1 pt-3 text-[10px] font-medium uppercase tracking-[0.12em] text-ink-600">
-                  Tags
-                </div>
-                <div className="flex flex-wrap gap-1 px-2 pb-1">
+                <div className="f-explorer-section f-eyebrow">Tags</div>
+                <div className="f-explorer-tags">
                   {tags.map(({ tag, count }) => {
                     const active = activeTag === tag;
                     return (
@@ -307,18 +359,11 @@ export default function Explorer({
                         onClick={() => onTag(active ? null : tag)}
                         aria-pressed={active}
                         title={active ? `Clear filter #${tag}` : `Filter by #${tag}`}
-                        className={`folio-press inline-flex h-[21px] items-center gap-1 rounded-[3px] px-1.5 text-[11px] transition-colors ${
-                          active
-                            ? "bg-ink-800 text-[#a78bfa]"
-                            : "bg-folio-soft text-ink-400 hover:bg-ink-800 hover:text-ink-200"
-                        }`}
+                        className="f-tag-filter"
                       >
-                        #{tag}
-                        <span
-                          className={`tabular-nums ${active ? "text-[#a78bfa]/70" : "text-ink-600"}`}
-                        >
-                          {count}
-                        </span>
+                        <span className="f-hash">#</span>
+                        {tag}
+                        <span className="f-count">{count}</span>
                       </button>
                     );
                   })}
@@ -327,15 +372,11 @@ export default function Explorer({
             ) : null}
 
             {isEmptyFiltered ? (
-              <p className="px-2 py-3 text-[12px] text-ink-600">
-                No files with #{activeTag}.
-              </p>
+              <p className="f-explorer-note">No files with #{activeTag}.</p>
             ) : null}
 
-            <div className="px-2 pb-1 pt-3 text-[10px] font-medium uppercase tracking-[0.12em] text-ink-600">
-              Notes
-            </div>
-            <div className="flex flex-col gap-[1px]">
+            <div className="f-explorer-section f-eyebrow">Notes</div>
+            <div className="flex flex-col gap-px">
               {pages.map((note) => (
                 <NoteRow
                   key={note.id}
@@ -344,19 +385,16 @@ export default function Explorer({
                   locked={lockedIds.has(note.id)}
                   onOpen={onOpen}
                   onContextMenu={openContextMenu}
+                  onMore={openMoreMenu}
                 />
               ))}
               {pages.length === 0 && !isEmptyFiltered ? (
-                <p className="px-2 py-1 text-[12px] text-ink-600">
-                  {activeTag ? "No notes with this tag." : "No notes yet."}
-                </p>
+                <p className="f-explorer-note">{activeTag ? "No notes with this tag." : "No notes yet."}</p>
               ) : null}
             </div>
 
-            <div className="px-2 pb-1 pt-5 text-[10px] font-medium uppercase tracking-[0.12em] text-ink-600">
-              Todo lists
-            </div>
-            <div className="flex flex-col gap-[1px]">
+            <div className="f-explorer-section f-eyebrow">Todo lists</div>
+            <div className="flex flex-col gap-px">
               {todos.map((note) => (
                 <NoteRow
                   key={note.id}
@@ -365,39 +403,28 @@ export default function Explorer({
                   locked={lockedIds.has(note.id)}
                   onOpen={onOpen}
                   onContextMenu={openContextMenu}
+                  onMore={openMoreMenu}
                 />
               ))}
               {todos.length === 0 && !isEmptyFiltered ? (
-                <p className="px-2 py-1 text-[12px] text-ink-600">
-                  {activeTag ? "No lists with this tag." : "No lists yet."}
-                </p>
+                <p className="f-explorer-note">{activeTag ? "No lists with this tag." : "No lists yet."}</p>
               ) : null}
             </div>
           </>
         )}
       </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-t border-folio-line px-2.5 py-[5px] text-[10.5px] text-ink-600">
-        <span className="min-w-0 truncate">
+      <div className="f-explorer-foot">
+        <span>
           {activeTag
             ? `${visible.length} of ${notes.length} ${notes.length === 1 ? "file" : "files"}`
             : `${notes.length} ${notes.length === 1 ? "file" : "files"}`}
         </span>
-        <span className="flex shrink-0 items-center gap-0.5">
-          <button
-            type="button"
-            onClick={onOpenArchive}
-            title="Open Archive"
-            className="folio-press rounded-[3px] px-1 py-[2px] transition-colors hover:bg-folio-hover2 hover:text-ink-300"
-          >
+        <span className="f-explorer-foot-actions">
+          <button type="button" onClick={onOpenArchive} title="Open Archive" className="f-link-btn">
             Archive{archivedCount > 0 ? ` ${archivedCount}` : ""}
           </button>
-          <button
-            type="button"
-            onClick={onOpenTrash}
-            title="Open Trash"
-            className="folio-press rounded-[3px] px-1 py-[2px] transition-colors hover:bg-folio-hover2 hover:text-ink-300"
-          >
+          <button type="button" onClick={onOpenTrash} title="Open Trash" className="f-link-btn">
             Trash{trashCount > 0 ? ` ${trashCount}` : ""}
           </button>
         </span>
@@ -410,10 +437,10 @@ export default function Explorer({
               aria-label="Note actions"
               style={{ left: menu.x, top: menu.y }}
               onMouseDown={(event) => event.stopPropagation()}
-              className="folio-menu fixed z-[70] w-[184px] rounded-[4px] border border-ink-800 bg-folio-menu py-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+              className="f-menu f-context-menu"
             >
               <ContextItem
-                icon={<NoteIcon size={12} />}
+                icon={<NoteIcon size={14} />}
                 label="Open"
                 onClick={() => {
                   setMenu(null);
@@ -421,7 +448,7 @@ export default function Explorer({
                 }}
               />
               <ContextItem
-                icon={<PinIcon size={12} />}
+                icon={<PinIcon size={14} />}
                 label={menu.note.pinned ? "Unpin note" : "Pin note"}
                 onClick={() => {
                   setMenu(null);
@@ -430,7 +457,7 @@ export default function Explorer({
               />
               {!menu.note.lock ? (
                 <ContextItem
-                  icon={<LockIcon size={12} />}
+                  icon={<LockIcon size={14} />}
                   label="Lock note…"
                   onClick={() => {
                     setMenu(null);
@@ -440,7 +467,7 @@ export default function Explorer({
               ) : lockedIds.has(menu.note.id) ? (
                 <>
                   <ContextItem
-                    icon={<LockIcon size={12} />}
+                    icon={<LockIcon size={14} />}
                     label="Unlock note"
                     onClick={() => {
                       setMenu(null);
@@ -448,7 +475,7 @@ export default function Explorer({
                     }}
                   />
                   <ContextItem
-                    icon={<LockIcon size={12} />}
+                    icon={<LockIcon size={14} />}
                     label="Remove lock…"
                     onClick={() => {
                       setMenu(null);
@@ -459,7 +486,7 @@ export default function Explorer({
               ) : (
                 <>
                   <ContextItem
-                    icon={<LockIcon size={12} />}
+                    icon={<LockIcon size={14} />}
                     label="Lock now"
                     onClick={() => {
                       setMenu(null);
@@ -467,7 +494,7 @@ export default function Explorer({
                     }}
                   />
                   <ContextItem
-                    icon={<LockIcon size={12} />}
+                    icon={<LockIcon size={14} />}
                     label="Remove lock"
                     onClick={() => {
                       setMenu(null);
@@ -476,9 +503,9 @@ export default function Explorer({
                   />
                 </>
               )}
-              <div className="my-1 border-t border-folio-divide" />
+              <div className="f-menu-sep" />
               <ContextItem
-                icon={<ArchiveIcon size={12} />}
+                icon={<ArchiveIcon size={14} />}
                 label="Archive"
                 onClick={() => {
                   setMenu(null);
@@ -486,8 +513,9 @@ export default function Explorer({
                 }}
               />
               <ContextItem
-                icon={<TrashIcon size={12} />}
+                icon={<TrashIcon size={14} />}
                 label="Move to Trash"
+                danger
                 onClick={() => {
                   setMenu(null);
                   onTrash(menu.note.id);

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { snippet } from "@/lib/links";
 import type { Note } from "@/lib/types";
-import { ChecklistIcon, CommandIcon, NoteIcon, SearchIcon } from "./icons";
+import { ChecklistIcon, CommandIcon, NoteIcon, PlusIcon, SearchIcon } from "./icons";
 
 export type CommandItem = {
   id: string;
@@ -31,9 +31,7 @@ function Highlight({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, index)}
-      <span className="text-[#c4b5fd]">
-        {text.slice(index, index + needle.length)}
-      </span>
+      <span className="f-highlight">{text.slice(index, index + needle.length)}</span>
       {text.slice(index + needle.length)}
     </>
   );
@@ -134,7 +132,7 @@ export default function QuickSearch({
   return (
     <div
       data-state={closing ? "closing" : "open"}
-      className="folio-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-[12vh]"
+      className="f-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -143,14 +141,10 @@ export default function QuickSearch({
         role="dialog"
         aria-modal="true"
         aria-label={inCommands ? "Command palette" : "Search notes"}
-        className="folio-palette folio-dialog folio-glass w-full max-w-[540px] overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+        className="f-palette"
       >
-        <div className="folio-palette-field flex items-center gap-2.5 border-b border-ink-800 px-3">
-          {inCommands ? (
-            <CommandIcon size={15} className="shrink-0 text-ink-600" />
-          ) : (
-            <SearchIcon size={15} className="shrink-0 text-ink-600" />
-          )}
+        <div className="f-palette-field">
+          {inCommands ? <CommandIcon size={17} /> : <SearchIcon size={17} />}
           <input
             ref={inputRef}
             value={query}
@@ -171,40 +165,34 @@ export default function QuickSearch({
               }
             }}
             placeholder={
-              inCommands
-                ? "Type a command…"
-                : "Search notes, tasks and tags… (type > for commands)"
+              inCommands ? "Type a command…" : "Search notes, tasks and tags…"
             }
             aria-label={inCommands ? "Search commands" : "Search notes"}
             spellCheck={false}
-            className="h-11 w-full bg-transparent text-[13px] text-ink-100 outline-none placeholder:text-ink-600"
           />
-          <kbd className="shrink-0 rounded-[3px] border border-ink-800 px-1.5 py-[1px] font-sans text-[10px] text-ink-600">
-            esc
-          </kbd>
+          <kbd className="f-kbd">esc</kbd>
         </div>
 
-        <div ref={listRef} className="folio-palette-list max-h-[46vh] overflow-y-auto py-1">
+        <div ref={listRef} className="f-palette-list">
+          <div className="f-palette-label">{inCommands ? "Commands" : "Notes"}</div>
+
           {inCommands
             ? filteredCommands.map((command, index) => (
                 <button
                   key={command.id}
                   type="button"
                   data-index={index}
+                  data-active={cursor === index}
                   onMouseEnter={() => setCursor(index)}
                   onClick={() => commit(index)}
-                  className={`flex w-full items-center gap-2.5 px-3 py-[7px] text-left transition-colors duration-fast ease-folio ${
-                    cursor === index ? "bg-ink-800" : "hover:bg-folio-hover"
-                  }`}
+                  className="f-palette-row"
                 >
-                  <span className="min-w-0 flex-1 truncate text-[12.5px] text-ink-200">
-                    <Highlight text={command.label} query={commandQuery} />
+                  <span className="f-palette-main">
+                    <span className="f-palette-title">
+                      <Highlight text={command.label} query={commandQuery} />
+                    </span>
                   </span>
-                  {command.hint ? (
-                    <kbd className="shrink-0 rounded-[3px] border border-ink-800 bg-folio-sunken px-1.5 py-[1px] font-sans text-[10px] text-ink-600">
-                      {command.hint}
-                    </kbd>
-                  ) : null}
+                  {command.hint ? <kbd className="f-kbd">{command.hint}</kbd> : null}
                 </button>
               ))
             : results.map((note, index) => {
@@ -220,24 +208,21 @@ export default function QuickSearch({
                     key={note.id}
                     type="button"
                     data-index={index}
+                    data-active={cursor === index}
                     onMouseEnter={() => setCursor(index)}
                     onClick={() => commit(index)}
-                    className={`flex w-full items-start gap-2.5 px-3 py-[7px] text-left transition-colors duration-fast ease-folio ${
-                      cursor === index ? "bg-ink-800" : "hover:bg-folio-hover"
-                    }`}
+                    className="f-palette-row"
                   >
                     {note.type === "todo" ? (
-                      <ChecklistIcon size={14} className="mt-[2px] shrink-0 text-ink-600" />
+                      <ChecklistIcon size={15} className="f-palette-icon" />
                     ) : (
-                      <NoteIcon size={14} className="mt-[2px] shrink-0 text-ink-600" />
+                      <NoteIcon size={15} className="f-palette-icon" />
                     )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12.5px] text-ink-200">
+                    <span className="f-palette-main">
+                      <span className="f-palette-title">
                         <Highlight text={note.title} query={query} />
                       </span>
-                      <span className="block truncate text-[11px] text-ink-600">
-                        {preview.slice(0, 110)}
-                      </span>
+                      <span className="f-palette-sub">{preview.slice(0, 110)}</span>
                     </span>
                   </button>
                 );
@@ -247,25 +232,27 @@ export default function QuickSearch({
             <button
               type="button"
               data-index={results.length}
+              data-active={cursor === results.length}
               onMouseEnter={() => setCursor(results.length)}
               onClick={() => commit(results.length)}
-              className={`flex w-full items-center gap-2.5 px-3 py-[7px] text-left text-[12.5px] transition-colors duration-fast ease-folio ${
-                cursor === results.length ? "bg-ink-800" : "hover:bg-folio-hover"
-              }`}
+              className="f-palette-row"
             >
-              <NoteIcon size={14} className="shrink-0 text-ink-600" />
-              <span className="truncate text-ink-300">
-                Create <span className="text-[#a78bfa]">{query.trim()}</span>
+              <PlusIcon size={15} className="f-palette-icon" />
+              <span className="f-palette-main">
+                <span className="f-palette-title">
+                  Create <span className="f-highlight">{query.trim()}</span>
+                </span>
+                <span className="f-palette-sub">New note</span>
               </span>
             </button>
           ) : null}
 
           {inCommands && filteredCommands.length === 0 ? (
-            <p className="px-3 py-3 text-[12px] text-ink-600">No command matches.</p>
+            <p className="f-palette-empty">No command matches.</p>
           ) : null}
 
           {!inCommands && results.length === 0 && !canCreate ? (
-            <p className="px-3 py-3 text-[12px] text-ink-600">Nothing matches.</p>
+            <p className="f-palette-empty">Nothing matches.</p>
           ) : null}
         </div>
       </div>

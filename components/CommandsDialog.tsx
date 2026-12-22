@@ -139,7 +139,7 @@ export default function CommandsDialog({ onClose }: Props) {
   return (
     <div
       data-state="open"
-      className="folio-overlay fixed inset-0 z-[60] flex items-start justify-center bg-black/45 px-4 pt-[10vh]"
+      className="f-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -150,57 +150,41 @@ export default function CommandsDialog({ onClose }: Props) {
         aria-modal="true"
         aria-labelledby="folio-controls-title"
         onKeyDown={keepFocusInside}
-        className="folio-settings folio-dialog folio-glass flex max-h-[80vh] w-full max-w-[480px] flex-col overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+        className="f-dialog f-commands flex max-h-[82vh] flex-col"
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-folio-line pl-4 pr-2">
-          <div className="flex items-center gap-2">
-            <CommandIcon size={14} className="text-ink-500" />
-            <h2 id="folio-controls-title" className="text-[12.5px] font-medium text-ink-100">
-              Commands and controls
-            </h2>
-          </div>
+        <header className="f-dialog-head">
+          <h2 id="folio-controls-title" className="f-dialog-title">
+            <CommandIcon size={16} />
+            Commands and controls
+          </h2>
           <button
             ref={closeRef}
             type="button"
             aria-label="Close commands and controls"
             title="Close (Esc)"
             onClick={onClose}
-            className="folio-press grid h-7 w-7 place-items-center rounded-[3px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
+            className="f-icon-btn"
           >
-            <CloseIcon size={14} />
+            <CloseIcon size={15} />
           </button>
         </header>
 
-        <p className="shrink-0 px-4 pb-2 pt-3 text-[11.5px] leading-relaxed text-ink-500">
+        <p className="f-dialog-copy">
           Every shortcut and command in Folio. Commands run from the command palette.
         </p>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          {GROUPS.map((group, index) => (
-            <section
-              key={group.title}
-              className={index === 0 ? "" : "mt-5 border-t border-folio-line pt-4"}
-            >
-              <h3 className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-                {group.title}
-              </h3>
-              <ul className="flex flex-col gap-[1px]">
+        <div className="f-commands-body">
+          {GROUPS.map((group) => (
+            <section key={group.title} className="f-command-group">
+              <h3 className="f-eyebrow">{group.title}</h3>
+              <ul>
                 {group.controls.map((control) => (
-                  <li
-                    key={control.label}
-                    className="flex items-center justify-between gap-3 rounded-[3px] px-1.5 py-[5px] transition-colors hover:bg-folio-hover"
-                  >
-                    <span className="min-w-0 text-[12px] leading-snug text-ink-300">
-                      {control.label}
-                    </span>
+                  <li key={control.label} className="f-command-row">
+                    <span className="f-command-label">{control.label}</span>
                     {control.keys ? (
-                      <kbd className="shrink-0 rounded-[3px] border border-ink-800 bg-folio-sunken px-1.5 py-[1px] font-sans text-[10px] text-ink-600">
-                        {control.keys}
-                      </kbd>
+                      <kbd className="f-kbd">{control.keys}</kbd>
                     ) : control.tag ? (
-                      <span className="shrink-0 rounded-[3px] border border-ink-800 px-1.5 py-[1px] text-[10px] text-ink-600">
-                        {control.tag}
-                      </span>
+                      <span className="f-command-tag">{control.tag}</span>
                     ) : null}
                   </li>
                 ))}
@@ -209,7 +193,7 @@ export default function CommandsDialog({ onClose }: Props) {
           ))}
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-folio-line px-4 py-2 text-[10.5px] text-ink-600">
+        <footer className="f-dialog-foot">
           <span>Use Cmd instead of Ctrl on macOS</span>
           <span>Esc closes</span>
         </footer>

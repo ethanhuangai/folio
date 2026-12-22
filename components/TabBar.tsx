@@ -44,7 +44,7 @@ export default function TabBar({ tabs, activeKey, onSelect, onClose }: Props) {
       ref={listRef}
       role="tablist"
       aria-label="Open tabs"
-      className="folio-tabbar folio-glass no-scrollbar flex h-9 shrink-0 items-stretch overflow-x-auto overflow-y-hidden border-b border-ink-800 bg-ink-950"
+      className="f-tabbar no-scrollbar"
     >
       {tabs.map((tab) => {
         const active = tab.key === activeKey;
@@ -83,18 +83,9 @@ export default function TabBar({ tabs, activeKey, onSelect, onClose }: Props) {
                 onClose(tab.key);
               }
             }}
-            className={`folio-tab group folio-tab-in relative flex h-full max-w-[200px] shrink-0 cursor-default select-none items-center gap-2 border-r border-folio-line pl-3 pr-[6px] text-[12.5px] transition-colors duration-150 ease-folio ${
-              active
-                ? "bg-ink-900 text-ink-100"
-                : "text-ink-500 hover:bg-folio-tab hover:text-ink-300"
-            }`}
+            className="f-tab f-tab-in"
           >
-            <span
-              aria-hidden="true"
-              className={`folio-tab-accent pointer-events-none absolute inset-x-0 top-0 h-[1.5px] origin-left bg-accent transition-transform duration-200 ease-folio ${
-                active ? "scale-x-100" : "scale-x-0"
-              }`}
-            />
+            <span aria-hidden="true" className="f-tab-accent" />
             <span className="truncate">{tab.title}</span>
             <button
               type="button"
@@ -105,16 +96,14 @@ export default function TabBar({ tabs, activeKey, onSelect, onClose }: Props) {
                 event.stopPropagation();
                 onClose(tab.key);
               }}
-              className={`ml-1 grid h-[16px] w-[16px] shrink-0 place-items-center rounded-[3px] transition-[opacity,background-color,color] duration-150 ease-folio hover:bg-ink-800 hover:text-ink-100 focus-visible:opacity-100 group-hover:opacity-70 group-focus-within:opacity-70 ${
-                active ? "opacity-70" : "opacity-0"
-              }`}
+              className="f-tab-close"
             >
               <CloseIcon size={12} />
             </button>
           </div>
         );
       })}
-      <div className="folio-tab-fill min-w-[24px] flex-1 border-b border-ink-800" />
+      <div className="f-tab-fill" />
     </div>
   );
 }

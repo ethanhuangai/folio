@@ -109,25 +109,23 @@ function SaveIndicator({
   onRetry: () => void;
 }) {
   return (
-    <span
-      aria-live="polite"
-      className="inline-flex items-center gap-1 text-[11px] text-ink-600"
-    >
-      {state === "saving" ? <span>Saving…</span> : null}
+    <span aria-live="polite" className="f-save">
+      {state === "saving" ? (
+        <>
+          <span className="f-save-dot f-dot" aria-hidden="true" />
+          <span className="sr-only">Saving…</span>
+        </>
+      ) : null}
       {state === "saved" ? (
         <>
-          <CheckIcon size={11} className="text-ink-500" />
-          <span>Saved</span>
+          <CheckIcon size={12} className="f-save-icon" />
+          <span className="sr-only">Saved</span>
         </>
       ) : null}
       {state === "error" ? (
         <>
-          <span className="folio-error-text text-[#d9a0a0]">Not saved</span>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="text-ink-400 underline decoration-ink-600 underline-offset-2 transition-colors hover:text-ink-200"
-          >
+          <span className="folio-error-text">Not saved</span>
+          <button type="button" onClick={onRetry} className="f-save-retry">
             Retry
           </button>
         </>
@@ -141,24 +139,27 @@ function MenuItem({
   label,
   hint,
   onClick,
+  danger = false,
+  disabled = false,
 }: {
   icon: React.ReactNode;
   label: string;
   hint?: string;
   onClick: () => void;
+  danger?: boolean;
+  disabled?: boolean;
 }) {
   return (
     <button
       type="button"
       role="menuitem"
       onClick={onClick}
-      className="folio-menu-item flex w-full items-center gap-2 px-2.5 py-[6px] text-left text-[12px] text-ink-300 transition-colors hover:bg-folio-hover2 hover:text-ink-100"
+      disabled={disabled}
+      className={`f-menu-item${danger ? " f-danger" : ""}`}
     >
-      <span className="grid h-4 w-4 shrink-0 place-items-center text-ink-600">
-        {icon}
-      </span>
+      <span className="f-menu-icon">{icon}</span>
       <span className="flex-1 truncate">{label}</span>
-      {hint ? <span className="text-[10px] text-ink-600">{hint}</span> : null}
+      {hint ? <span className="f-menu-hint">{hint}</span> : null}
     </button>
   );
 }
@@ -189,6 +190,7 @@ export default function Editor({
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [tagDraft, setTagDraft] = useState("");
+  const [tagOpen, setTagOpen] = useState(false);
   const [attaching, setAttaching] = useState(false);
   const [dragActive, setDragActive] = useState(false);
 
@@ -215,7 +217,9 @@ export default function Editor({
     if (!element) return;
     element.style.height = "auto";
     element.style.height = `${element.scrollHeight}px`;
-  }, [note.content, mode, note.id, docSize]);
+    // `note` covers a workspace reload, which swaps in fresh note objects
+    // with the same id and content while the editor stays mounted.
+  }, [note, mode, docSize]);
 
   // Typewriter scrolling: keep the caret line near the middle of the view.
   const centerCaret = useCallback(() => {
@@ -402,29 +406,21 @@ export default function Editor({
 
   if (locked) {
     return (
-      <div className="folio-editor folio-view folio-glass grid h-full place-items-center overflow-y-auto bg-ink-900 px-6">
-        <div className="flex max-w-[320px] flex-col items-center text-center">
-          <span className="grid h-10 w-10 place-items-center rounded-full border border-ink-800 bg-folio-soft text-ink-500">
-            <LockIcon size={18} />
+      <div className="f-editor f-view f-editor-locked">
+        <div className="flex max-w-[340px] flex-col items-center text-center">
+          <span className="f-lock-glyph">
+            <LockIcon size={19} />
           </span>
-          <p className="mt-4 text-[13.5px] font-medium text-ink-200">This note is locked</p>
-          <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-600">
+          <p className="f-empty-title mt-5">This note is locked</p>
+          <p className="f-empty-copy">
             Enter the passcode to read or edit it. Its content stays hidden in the explorer,
             search and AI Buddy until then.
           </p>
-          <div className="mt-4 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onUnlock}
-              className="folio-pill-btn folio-press rounded-[3px] border border-ink-800 px-2.5 py-[5px] text-[11.5px] text-ink-200 transition-colors hover:bg-ink-800"
-            >
+          <div className="mt-5 flex items-center gap-2">
+            <button type="button" onClick={onUnlock} className="f-btn f-btn-sm">
               Unlock
             </button>
-            <button
-              type="button"
-              onClick={onRemoveLock}
-              className="folio-press rounded-[3px] px-2 py-[5px] text-[11px] text-ink-600 transition-colors hover:bg-folio-hover hover:text-ink-300"
-            >
+            <button type="button" onClick={onRemoveLock} className="f-btn f-btn-sm f-btn-quiet">
               Remove lock…
             </button>
           </div>
@@ -476,53 +472,34 @@ export default function Editor({
         const files = Array.from(event.dataTransfer.files);
         if (files.length > 0) void attachFiles(files);
       }}
-      className="folio-editor folio-view folio-glass relative h-full overflow-y-auto bg-ink-900"
+      className="f-editor f-view"
+      data-focus={focus ? "true" : undefined}
     >
       {dragActive ? (
-        <div className="pointer-events-none absolute inset-3 z-20 grid place-items-center rounded-[6px] border border-dashed border-[#a78bfa] bg-folio-menu">
-          <span className="text-[12px] text-ink-300">Drop to attach</span>
-        </div>
+        <div className="f-drop">Drop to attach</div>
       ) : null}
-      <div
-        className={`mx-auto w-full max-w-[720px] px-10 ${focus ? "py-16" : "py-10"}`}
-      >
+      <div className="f-editor-inner">
         {!focus ? (
-          <div className="folio-editor-bar flex h-6 items-center justify-between">
-            <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-600">
-              {note.type === "todo" ? "Todo list" : "Note"}
-              {note.pinned ? " · Pinned" : ""}
-            </span>
-            <div className="flex items-center gap-1">
+          <div className="f-editor-bar">
+            <div className="f-editor-bar-tools">
               {isNote ? (
-                <div
-                  role="group"
-                  aria-label="Editor mode"
-                  className="folio-segmented flex items-center gap-[2px]"
-                >
+                <div role="group" aria-label="Editor mode" className="f-seg">
                   <button
                     type="button"
                     aria-pressed={mode === "reading"}
                     onClick={() => onMode("reading")}
-                    className={`folio-seg-btn folio-press flex items-center gap-[5px] rounded-[3px] px-1.5 py-[3px] text-[11px] transition-colors ${
-                      mode === "reading"
-                        ? "bg-ink-800 text-ink-200"
-                        : "text-ink-600 hover:bg-folio-hover hover:text-ink-400"
-                    }`}
+                    className="f-seg-btn"
                   >
-                    <BookIcon size={12} />
+                    <BookIcon size={13} />
                     Reading
                   </button>
                   <button
                     type="button"
                     aria-pressed={mode === "editing"}
                     onClick={() => onMode("editing")}
-                    className={`folio-seg-btn folio-press flex items-center gap-[5px] rounded-[3px] px-1.5 py-[3px] text-[11px] transition-colors ${
-                      mode === "editing"
-                        ? "bg-ink-800 text-ink-200"
-                        : "text-ink-600 hover:bg-folio-hover hover:text-ink-400"
-                    }`}
+                    className="f-seg-btn"
                   >
-                    <PencilIcon size={12} />
+                    <PencilIcon size={13} />
                     Editing
                   </button>
                 </div>
@@ -536,18 +513,18 @@ export default function Editor({
                   aria-expanded={menuOpen}
                   title="Note actions"
                   onClick={() => setMenuOpen((value) => !value)}
-                  className="folio-icon-btn folio-press grid h-6 w-6 place-items-center rounded-[3px] text-ink-600 transition-colors hover:bg-folio-hover hover:text-ink-200"
+                  className="f-icon-btn"
                 >
-                  <MoreIcon size={14} />
+                  <MoreIcon size={16} />
                 </button>
                 {menuOpen ? (
                   <div
                     role="menu"
                     aria-label="Note actions"
-                    className="folio-menu absolute right-0 top-[28px] z-30 w-[204px] rounded-[4px] border border-ink-800 bg-folio-menu py-1 shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
+                    className="f-menu absolute right-0 top-[34px] z-30 w-[224px]"
                   >
                     <MenuItem
-                      icon={<PinIcon size={12} />}
+                      icon={<PinIcon size={14} />}
                       label={note.pinned ? "Unpin note" : "Pin note"}
                       onClick={() => {
                         setMenuOpen(false);
@@ -555,7 +532,7 @@ export default function Editor({
                       }}
                     />
                     <MenuItem
-                      icon={<CopyIcon size={12} />}
+                      icon={<CopyIcon size={14} />}
                       label="Copy as Markdown"
                       onClick={() => {
                         setMenuOpen(false);
@@ -563,7 +540,7 @@ export default function Editor({
                       }}
                     />
                     <MenuItem
-                      icon={<DownloadIcon size={12} />}
+                      icon={<DownloadIcon size={14} />}
                       label="Export .md"
                       onClick={() => {
                         setMenuOpen(false);
@@ -571,16 +548,39 @@ export default function Editor({
                       }}
                     />
                     <MenuItem
-                      icon={<PrinterIcon size={12} />}
+                      icon={<PrinterIcon size={14} />}
                       label="Print or save PDF"
                       onClick={() => {
                         setMenuOpen(false);
                         onPrint();
                       }}
                     />
-                    <div className="my-1 border-t border-folio-divide" />
+                    {isNote ? (
+                      <>
+                        <div className="f-menu-sep" />
+                        <MenuItem
+                          icon={<span className="f-menu-glyph">A−</span>}
+                          label="Smaller text"
+                          disabled={sizeIndex === 0}
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onDocSize(DOC_SIZES[sizeIndex - 1]);
+                          }}
+                        />
+                        <MenuItem
+                          icon={<span className="f-menu-glyph">A+</span>}
+                          label="Larger text"
+                          disabled={sizeIndex === DOC_SIZES.length - 1}
+                          onClick={() => {
+                            setMenuOpen(false);
+                            onDocSize(DOC_SIZES[sizeIndex + 1]);
+                          }}
+                        />
+                      </>
+                    ) : null}
+                    <div className="f-menu-sep" />
                     <MenuItem
-                      icon={<ArchiveIcon size={12} />}
+                      icon={<ArchiveIcon size={14} />}
                       label={note.archived ? "Unarchive note" : "Archive note"}
                       onClick={() => {
                         setMenuOpen(false);
@@ -588,16 +588,17 @@ export default function Editor({
                       }}
                     />
                     <MenuItem
-                      icon={<TrashIcon size={12} />}
+                      icon={<TrashIcon size={14} />}
                       label="Delete note"
+                      danger
                       onClick={() => {
                         setMenuOpen(false);
                         onTrash();
                       }}
                     />
-                    <div className="my-1 border-t border-folio-divide" />
+                    <div className="f-menu-sep" />
                     <MenuItem
-                      icon={<FocusIcon size={12} />}
+                      icon={<FocusIcon size={14} />}
                       label="Focus mode"
                       hint="Ctrl+Shift+F"
                       onClick={() => {
@@ -625,123 +626,98 @@ export default function Editor({
           aria-label="Note title"
           placeholder="Untitled"
           maxLength={120}
-          className={`w-full bg-transparent text-[27px] font-semibold leading-[1.2] tracking-[-0.015em] text-ink-100 outline-none ${
-            focus ? "mt-0" : "mt-7"
-          }`}
+          className="f-title"
         />
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11.5px] text-ink-600">
-          <div className="flex items-center gap-2">
-            <span>{formatDate(note.updated)}</span>
-            <span className="text-ink-700">·</span>
-            {isNote ? (
-              <span>{wordCount(note.content)} words</span>
-            ) : (
-              <span className="tabular-nums">
-                {done} of {total} done
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            {attaching ? <span className="text-ink-500">Attaching…</span> : null}
-            <SaveIndicator state={saveState} onRetry={onRetrySave} />
-            {isNote && !focus ? (
-              <div
-                role="group"
-                aria-label="Text size"
-                className="flex items-center gap-[2px]"
-              >
-                <button
-                  type="button"
-                  aria-label="Smaller text"
-                  title="Smaller text"
-                  disabled={sizeIndex === 0}
-                  onClick={() => onDocSize(DOC_SIZES[sizeIndex - 1])}
-                  className="folio-icon-btn folio-press grid h-5 w-5 place-items-center rounded-[3px] text-[11px] text-ink-600 transition-colors hover:bg-folio-hover hover:text-ink-200 disabled:opacity-30 disabled:hover:bg-transparent"
-                >
-                  A−
-                </button>
-                <button
-                  type="button"
-                  aria-label="Larger text"
-                  title="Larger text"
-                  disabled={sizeIndex === DOC_SIZES.length - 1}
-                  onClick={() => onDocSize(DOC_SIZES[sizeIndex + 1])}
-                  className="folio-icon-btn folio-press grid h-5 w-5 place-items-center rounded-[3px] text-[11px] text-ink-600 transition-colors hover:bg-folio-hover hover:text-ink-200 disabled:opacity-30 disabled:hover:bg-transparent"
-                >
-                  A+
-                </button>
+        {!focus ? (
+          <>
+            <div className="f-editor-meta">
+              <div className="f-meta">
+                <span>{formatDate(note.updated)}</span>
+                <span className="f-meta-dot">·</span>
+                {isNote ? (
+                  <span>{wordCount(note.content)} words</span>
+                ) : (
+                  <span>
+                    {done} of {total} done
+                  </span>
+                )}
               </div>
-            ) : null}
-          </div>
-        </div>
+              <div className="flex items-center gap-3">
+                {attaching ? <span className="f-save">Attaching…</span> : null}
+                <SaveIndicator state={saveState} onRetry={onRetrySave} />
+              </div>
+            </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">
-          {note.tags.map((tag) => (
-            <span
-              key={tag}
-              className="folio-tag-chip inline-flex h-[22px] items-center gap-1 rounded-[3px] bg-folio-hover pl-1.5 pr-1 text-[11px] text-ink-400"
-            >
-              <button
-                type="button"
-                onClick={() => onFilterTag(tag)}
-                title={`Filter files by #${tag}`}
-                className="transition-colors hover:text-[#a78bfa]"
-              >
-                #{tag}
-              </button>
-              <button
-                type="button"
-                aria-label={`Remove tag ${tag}`}
-                title="Remove tag"
-                onClick={() => removeTag(tag)}
-                className="folio-press grid h-[14px] w-[14px] place-items-center rounded-[2px] text-ink-600 transition-colors hover:bg-folio-stronger hover:text-ink-200"
-              >
-                <CloseIcon size={9} />
-              </button>
-            </span>
-          ))}
-          <input
-            value={tagDraft}
-            onChange={(event) => setTagDraft(event.target.value)}
-            onBlur={() => {
-              if (tagDraft.trim()) addTag();
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === ",") {
-                event.preventDefault();
-                addTag();
-              } else if (event.key === "Escape") {
-                setTagDraft("");
-              }
-            }}
-            placeholder={note.tags.length > 0 ? "Tag…" : "Add tag…"}
-            aria-label="Add tag"
-            maxLength={24}
-            spellCheck={false}
-            className="folio-tag-input folio-width-anim h-[22px] w-[76px] bg-transparent text-[11px] text-ink-300 outline-none transition-[width] duration-150 placeholder:text-ink-600 focus:w-[116px]"
-          />
-        </div>
+            <div className="f-tags">
+              {note.tags.map((tag) => (
+                <span key={tag} className="f-tag">
+                  <button
+                    type="button"
+                    onClick={() => onFilterTag(tag)}
+                    title={`Filter files by #${tag}`}
+                    className="f-tag-link"
+                  >
+                    #{tag}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove tag ${tag}`}
+                    title="Remove tag"
+                    onClick={() => removeTag(tag)}
+                    className="f-tag-remove"
+                  >
+                    <CloseIcon size={10} />
+                  </button>
+                </span>
+              ))}
+              {tagOpen ? (
+                <input
+                  autoFocus
+                  value={tagDraft}
+                  onChange={(event) => setTagDraft(event.target.value)}
+                  onBlur={() => {
+                    if (tagDraft.trim()) addTag();
+                    setTagOpen(false);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === ",") {
+                      event.preventDefault();
+                      addTag();
+                    } else if (event.key === "Escape") {
+                      setTagDraft("");
+                      setTagOpen(false);
+                    }
+                  }}
+                  placeholder="Add tag…"
+                  aria-label="Add tag"
+                  maxLength={24}
+                  spellCheck={false}
+                  className="f-tag-input"
+                />
+              ) : (
+                <button type="button" onClick={() => setTagOpen(true)} className="f-tag-add-btn">
+                  + Tag
+                </button>
+              )}
+            </div>
+          </>
+        ) : null}
 
         {!isNote ? (
           <div className="mt-8">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-ink-800">
-                <div
-                  className="folio-width-anim h-full bg-accent-soft transition-[width] duration-200"
-                  style={{ width: `${percent}%` }}
-                />
+            <div className="f-progress-row">
+              <div className="f-progress">
+                <div className="f-progress-fill" style={{ width: `${percent}%` }} />
               </div>
-              <span className="text-[11px] tabular-nums text-ink-600">
-                {percent}%
-              </span>
+              <span className="f-progress-count">{percent}%</span>
             </div>
             <TaskList tasks={note.tasks} onChange={(tasks) => onPatch({ tasks })} />
           </div>
         ) : null}
 
         {isNote ? (
-          <div key={mode} className="folio-view-soft mt-8">
+          <div key={mode} className="f-editor-doc f-view-soft">
             {mode === "editing" ? (
               <textarea
                 ref={textareaRef}
@@ -753,13 +729,13 @@ export default function Editor({
                 spellCheck={false}
                 aria-label="Note body"
                 placeholder="Start writing. Type [[Page Title]] to link another note."
-                style={{ fontSize: `${docSize}px`, lineHeight: 1.75 }}
-                className="block w-full resize-none overflow-hidden bg-transparent text-ink-300 outline-none placeholder:text-ink-600"
+                style={{ fontSize: `${Math.max(13, docSize - 0.5)}px`, lineHeight: 1.68 }}
+                className="f-writing"
               />
             ) : note.content.trim() ? (
               <div
-                style={{ fontSize: `${docSize}px`, lineHeight: 1.75 }}
-                className="text-ink-300"
+                style={{ fontSize: `${docSize}px`, lineHeight: 1.7 }}
+                className="f-reading"
               >
                 <Markdown
                   content={note.content}
@@ -773,30 +749,30 @@ export default function Editor({
                 />
               </div>
             ) : (
-              <div className="folio-empty-card rounded-[4px] border border-dashed border-ink-800 px-5 py-8 text-center">
-                <p className="text-[12.5px] text-ink-400">This note is empty.</p>
-                <p className="mx-auto mt-1 max-w-[340px] text-[11.5px] leading-relaxed text-ink-600">
+              <div className="f-empty">
+                <p className="f-empty-title">This note is empty.</p>
+                <p className="f-empty-copy">
                   Write a sentence, or link another note with [[double brackets]].
                 </p>
-                <button
-                  type="button"
-                  onClick={() => onMode("editing")}
-                  className="folio-pill-btn folio-press mt-4 rounded-[3px] border border-ink-800 px-2.5 py-[5px] text-[11.5px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-100"
-                >
-                  Start writing
-                </button>
+                {!focus ? (
+                  <button
+                    type="button"
+                    onClick={() => onMode("editing")}
+                    className="f-btn f-btn-sm mt-5"
+                  >
+                    Start writing
+                  </button>
+                ) : null}
               </div>
             )}
           </div>
         ) : null}
 
         {isNote && !focus ? (
-          <section className="mt-12 border-t border-ink-800 pt-5">
+          <section className="f-doc-section">
             <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-                Tasks
-              </h2>
-              <span className="text-[11px] tabular-nums text-ink-600">
+              <h2 className="f-eyebrow">Tasks</h2>
+              <span className="f-progress-count">
                 {done} / {total}
               </span>
             </div>
@@ -805,22 +781,13 @@ export default function Editor({
         ) : null}
 
         {backlinks.length > 0 && !focus ? (
-          <section className="mt-10 border-t border-ink-800 pt-5">
-            <h2 className="mb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-ink-500">
-              Backlinks
-            </h2>
-            <ul className="flex flex-col gap-[1px]">
+          <section className="f-doc-section">
+            <h2 className="f-eyebrow mb-2">Backlinks</h2>
+            <ul className="flex flex-col">
               {backlinks.map((link) => (
                 <li key={link.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpenNote(link.id)}
-                    className="folio-backlink group flex w-full items-center gap-2 rounded-[3px] px-1 py-[5px] text-left text-[12.5px] text-[#a78bfa] transition-colors hover:bg-folio-hover"
-                  >
-                    <LinkIcon
-                      size={13}
-                      className="shrink-0 text-ink-600 group-hover:text-[#a78bfa]"
-                    />
+                  <button type="button" onClick={() => onOpenNote(link.id)} className="f-backlink">
+                    <LinkIcon size={14} className="shrink-0 opacity-70" />
                     <span className="truncate">{link.title}</span>
                   </button>
                 </li>

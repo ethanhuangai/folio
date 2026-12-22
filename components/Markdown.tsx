@@ -67,16 +67,13 @@ function inline(
           );
         } else {
           nodes.push(
-            <span
-              key={key}
-              className="folio-attachment-image group/att relative my-2 inline-block max-w-full align-top"
-            >
+            <span key={key} className="f-attachment-image">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={local ? attachmentUrl(local) : src}
                 alt={alt || label}
                 loading="lazy"
-                className="folio-attachment-img block max-h-[520px] max-w-full rounded-[4px] border border-ink-800"
+                className="f-attachment-img"
               />
               {local && onRemoveAttachment ? (
                 <button
@@ -84,9 +81,9 @@ function inline(
                   aria-label={`Remove attachment ${label}`}
                   title="Remove attachment"
                   onClick={() => onRemoveAttachment(local)}
-                  className="folio-attachment-remove absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-[3px] border border-ink-800 bg-folio-menu text-ink-400 opacity-0 shadow-[0_4px_12px_rgba(0,0,0,0.35)] transition-opacity duration-150 hover:text-ink-100 focus-visible:opacity-100 group-hover/att:opacity-100 group-focus-within/att:opacity-100"
+                  className="f-attachment-remove"
                 >
-                  <CloseIcon size={12} />
+                  <CloseIcon size={13} />
                 </button>
               ) : null}
             </span>,
@@ -113,9 +110,7 @@ function inline(
             type="button"
             onClick={() => onOpenTitle(title)}
             title={exists ? `Open ${title}` : `Create ${title}`}
-            className={`inline text-[#a78bfa] underline-offset-[3px] hover:underline ${
-              exists ? "decoration-[#a78bfa]/40" : "decoration-[#a78bfa]/40 decoration-dotted"
-            }`}
+            className={`f-wikilink${exists ? "" : " is-missing"}`}
           >
             {title}
           </button>,
@@ -123,22 +118,18 @@ function inline(
       }
     } else if (match[4] !== undefined) {
       nodes.push(
-        <strong key={key} className={print ? undefined : "font-semibold text-ink-100"}>
+        <strong key={key} className={print ? undefined : "font-semibold text-[var(--text)]"}>
           {match[4]}
         </strong>,
       );
     } else if (match[5] !== undefined) {
       nodes.push(
-        <em key={key} className={print ? undefined : "italic text-ink-300"}>
+        <em key={key} className={print ? undefined : "italic text-[var(--text-2)]"}>
           {match[5]}
         </em>,
       );
     } else if (match[6] !== undefined) {
-      nodes.push(
-        <code key={key} className={print ? undefined : "rounded-[3px] bg-folio-hover px-[5px] py-[1px] font-mono text-[0.84em] text-ink-300"}>
-          {match[6]}
-        </code>,
-      );
+      nodes.push(<code key={key}>{match[6]}</code>);
     } else if (match[7] !== undefined) {
       const text = match[7];
       const rawHref = match[8] ?? "";
@@ -156,23 +147,18 @@ function inline(
           );
         } else {
           nodes.push(
-            <span
-              key={key}
-              className="folio-file-chip group/chip my-1 inline-flex max-w-full items-center gap-2 rounded-[4px] border border-ink-800 bg-folio-soft py-1 pl-2 pr-1.5 align-middle text-[0.84em] leading-tight"
-            >
-              <FileIcon size={16} className="shrink-0 text-ink-500" />
+            <span key={key} className="f-file-chip">
+              <FileIcon size={16} className="f-file-chip-icon" />
               <span className="min-w-0">
                 <a
                   href={`${attachmentUrl(local)}?download=1`}
                   download={name}
                   title={`Download ${name}`}
-                  className="block max-w-[260px] truncate text-ink-300 underline-offset-2 hover:text-[#a78bfa] hover:underline"
+                  className="f-file-chip-name"
                 >
                   {name}
                 </a>
-                {meta ? (
-                  <span className="block text-[0.82em] text-ink-600">{formatBytes(meta.size)}</span>
-                ) : null}
+                {meta ? <span className="f-file-chip-meta">{formatBytes(meta.size)}</span> : null}
               </span>
               {onRemoveAttachment ? (
                 <button
@@ -180,7 +166,7 @@ function inline(
                   aria-label={`Remove attachment ${name}`}
                   title="Remove attachment"
                   onClick={() => onRemoveAttachment(local)}
-                  className="folio-press ml-1 grid h-5 w-5 shrink-0 place-items-center rounded-[3px] text-ink-600 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
+                  className="f-file-chip-remove"
                 >
                   <CloseIcon size={11} />
                 </button>
@@ -197,11 +183,7 @@ function inline(
               href={href}
               target={print ? undefined : "_blank"}
               rel={print ? undefined : "noreferrer"}
-              className={
-                print
-                  ? undefined
-                  : "text-[#a78bfa] underline underline-offset-[3px] decoration-[#a78bfa]/40"
-              }
+              className={print ? undefined : "f-link"}
             >
               {text}
             </a>
@@ -237,7 +219,7 @@ export default function Markdown({
   const blocks = parseMarkdown(content);
 
   return (
-    <div className={print ? "folio-print-content" : "text-ink-300"}>
+    <div className={print ? "folio-print-content" : "f-prose"}>
       {blocks.map((block, index) => {
         const key = `block-${index}`;
 
@@ -250,17 +232,8 @@ export default function Markdown({
               </Tag>
             );
           }
-          const size =
-            block.level === 2
-              ? "text-[1.32em] mt-8 mb-2"
-              : block.level === 3
-                ? "text-[1.08em] mt-6 mb-1.5"
-                : "text-[0.95em] mt-5 mb-1";
           return (
-            <Tag
-              key={key}
-              className={`font-semibold tracking-[-0.01em] text-ink-100 first:mt-0 ${size}`}
-            >
+            <Tag key={key} className={`f-h${block.level}`}>
               {inline(block.text, notes, attachments, false, onOpenTitle, onRemoveAttachment, key)}
             </Tag>
           );
@@ -268,7 +241,7 @@ export default function Markdown({
 
         if (block.kind === "paragraph") {
           return (
-            <p key={key} className={print ? "folio-print-p" : "mb-4"}>
+            <p key={key} className={print ? "folio-print-p" : undefined}>
               {inline(block.text, notes, attachments, print, onOpenTitle, onRemoveAttachment, key)}
             </p>
           );
@@ -276,10 +249,7 @@ export default function Markdown({
 
         if (block.kind === "quote") {
           return (
-            <blockquote
-              key={key}
-              className={print ? "folio-print-quote" : "my-5 border-l-2 border-ink-700 pl-4 text-ink-400"}
-            >
+            <blockquote key={key} className={print ? "folio-print-quote" : undefined}>
               {inline(block.text, notes, attachments, print, onOpenTitle, onRemoveAttachment, key)}
             </blockquote>
           );
@@ -287,17 +257,14 @@ export default function Markdown({
 
         if (block.kind === "code") {
           return (
-            <pre
-              key={key}
-              className={print ? "folio-print-code" : "my-5 overflow-x-auto rounded-[4px] bg-folio-soft p-3 font-mono text-[0.82em] leading-relaxed text-ink-300"}
-            >
+            <pre key={key} className={print ? "folio-print-code" : undefined}>
               <code>{block.code}</code>
             </pre>
           );
         }
 
         if (block.kind === "hr") {
-          return <hr key={key} className={print ? "folio-print-hr" : "my-7 border-0 border-t border-ink-800"} />;
+          return <hr key={key} className={print ? "folio-print-hr" : undefined} />;
         }
 
         if (print) {
@@ -336,34 +303,24 @@ export default function Markdown({
         }
 
         return (
-          <ul key={key} className="my-4 flex flex-col gap-[5px]">
+          <ul key={key} className="f-list">
             {block.items.map((item, itemIndex) => {
               const itemKey = `${key}-${itemIndex}`;
               const indent = indentFor(item.level);
 
               if (item.checked !== null) {
                 return (
-                  <li key={itemKey} className={`flex items-start gap-2.5 ${indent}`}>
+                  <li key={itemKey} className={indent}>
                     <button
                       type="button"
                       role="checkbox"
                       aria-checked={item.checked}
                       onClick={() => onToggleLine(item.line, !item.checked)}
-                      className={`mt-[4px] grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[3px] border transition-colors ${
-                        item.checked
-                          ? "border-accent bg-accent text-white"
-                          : "border-ink-600 text-transparent hover:border-ink-500 hover:bg-folio-hover4"
-                      }`}
+                      className="f-check"
                     >
                       <CheckIcon size={11} />
                     </button>
-                    <span
-                      className={
-                        item.checked
-                          ? "text-ink-600 line-through decoration-ink-600"
-                          : "text-ink-300"
-                      }
-                    >
+                    <span className={item.checked ? "f-task-done" : undefined}>
                       {inline(
                         item.text,
                         notes,
@@ -379,13 +336,11 @@ export default function Markdown({
               }
 
               return (
-                <li key={itemKey} className={`flex items-start gap-2.5 ${indent}`}>
-                  <span className="mt-[10px] h-[3px] w-[3px] shrink-0 rounded-full bg-ink-600" />
+                <li key={itemKey} className={indent}>
+                  {block.ordered ? null : <span className="f-list-dot" />}
                   <span>
                     {block.ordered ? (
-                      <span className="mr-1.5 text-[0.72em] tabular-nums text-ink-600">
-                        {itemIndex + 1}.
-                      </span>
+                      <span className="f-list-num">{itemIndex + 1}.</span>
                     ) : null}
                     {inline(
                       item.text,

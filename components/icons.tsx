@@ -43,15 +43,6 @@ export function GraphIcon({ size = 18, className }: IconProps) {
   );
 }
 
-export function SparkIcon({ size = 18, className }: IconProps) {
-  return (
-    <svg {...base(size)} className={className}>
-      <path d="M12 3.6l1.7 4.6 4.6 1.7-4.6 1.7L12 16.2l-1.7-4.6L5.7 9.9l4.6-1.7L12 3.6Z" />
-      <path d="M18.4 15.4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
-    </svg>
-  );
-}
-
 export function NoteIcon({ size = 15, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
@@ -121,7 +112,7 @@ export function TrashIcon({ size = 14, className }: IconProps) {
 export function SendIcon({ size = 15, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
-      <path d="M5 12h13M12.4 5.6 18.8 12l-6.4 6.4" />
+      <path d="M12 19V5M6.4 10.6 12 5l5.6 5.6" />
     </svg>
   );
 }

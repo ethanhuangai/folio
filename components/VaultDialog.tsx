@@ -71,7 +71,7 @@ export default function VaultDialog({
   return (
     <div
       data-state={closing ? "closing" : "open"}
-      className="folio-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[14vh]"
+      className="f-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !closing) onClose();
       }}
@@ -82,18 +82,14 @@ export default function VaultDialog({
         aria-modal="true"
         aria-labelledby="folio-vault-title"
         onKeyDown={keepFocusInside}
-        className="folio-settings folio-dialog folio-glass flex max-h-[70vh] w-full max-w-[440px] flex-col overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+        className="f-dialog f-vault flex max-h-[72vh] flex-col"
       >
-        <header className="flex h-11 shrink-0 items-center justify-between border-b border-folio-line pl-4 pr-2">
-          <div className="flex items-center gap-2">
-            <Icon size={14} className="text-ink-500" />
-            <h2 id="folio-vault-title" className="text-[12.5px] font-medium text-ink-100">
-              {title}
-            </h2>
-            {notes.length > 0 ? (
-              <span className="text-[11px] tabular-nums text-ink-600">{notes.length}</span>
-            ) : null}
-          </div>
+        <header className="f-dialog-head">
+          <h2 id="folio-vault-title" className="f-dialog-title">
+            <Icon size={16} />
+            {title}
+            {notes.length > 0 ? <span className="f-dialog-count">{notes.length}</span> : null}
+          </h2>
           <button
             ref={closeRef}
             type="button"
@@ -102,78 +98,73 @@ export default function VaultDialog({
             onClick={() => {
               if (!closing) onClose();
             }}
-            className="folio-press grid h-7 w-7 place-items-center rounded-[3px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
+            className="f-icon-btn"
           >
-            <CloseIcon size={14} />
+            <CloseIcon size={15} />
           </button>
         </header>
 
-        <p className="shrink-0 px-4 pb-2 pt-3 text-[11.5px] leading-relaxed text-ink-500">
+        <p className="f-dialog-copy">
           {kind === "archive"
             ? "Archived notes stay out of search and the explorer. Restore one any time."
             : "Notes in Trash are removed forever after 30 days. Restore them sooner if you still need them."}
         </p>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-3">
+        <div className="f-vault-list">
           {notes.length === 0 ? (
-            <p className="px-2 py-4 text-[12px] text-ink-600">
+            <p className="f-vault-empty">
               {kind === "archive" ? "Nothing is archived." : "Trash is empty."}
             </p>
           ) : (
-            <ul className="flex flex-col gap-[1px]">
+            <ul className="f-rows mt-0">
               {notes.map((note) => {
                 const left = note.trashedAt ? trashDaysLeft(note.trashedAt) : 0;
                 return (
-                  <li
-                    key={note.id}
-                    className="flex items-center gap-2.5 rounded-[3px] px-1.5 py-[6px] transition-colors hover:bg-folio-hover"
-                  >
-                    {note.type === "todo" ? (
-                      <ChecklistIcon size={14} className="shrink-0 text-ink-600" />
-                    ) : (
-                      <NoteIcon size={14} className="shrink-0 text-ink-600" />
-                    )}
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[12.5px] text-ink-300">
-                        {note.title}
-                      </span>
+                  <li key={note.id} className="f-list-row f-vault-row">
+                    <span className="f-list-icon">
+                      {note.type === "todo" ? <ChecklistIcon size={15} /> : <NoteIcon size={15} />}
+                    </span>
+                    <span className="f-list-main">
+                      <span className="f-list-title">{note.title}</span>
                       {kind === "trash" ? (
-                        <span className="block text-[10.5px] text-ink-600">
+                        <span className="f-list-sub">
                           {left === 0
                             ? "Removed today"
                             : `${left} ${left === 1 ? "day" : "days"} left`}
                         </span>
                       ) : null}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => onRestore(note.id)}
-                      title="Restore note"
-                      className="folio-press inline-flex shrink-0 items-center gap-1 rounded-[3px] px-1.5 py-[3px] text-[11px] text-ink-400 transition-colors hover:bg-folio-hover2 hover:text-ink-100"
-                    >
-                      <RestoreIcon size={11} />
-                      Restore
-                    </button>
-                    {kind === "archive" && onDelete ? (
+                    <span className="f-row-actions">
                       <button
                         type="button"
-                        onClick={() => onDelete(note.id)}
-                        title="Move to Trash"
-                        className="folio-press shrink-0 rounded-[3px] px-1.5 py-[3px] text-[11px] text-ink-600 transition-colors hover:bg-folio-hover2 hover:text-ink-200"
+                        onClick={() => onRestore(note.id)}
+                        title="Restore note"
+                        className="f-link-btn"
                       >
-                        Delete
+                        <RestoreIcon size={13} />
+                        Restore
                       </button>
-                    ) : null}
-                    {kind === "trash" && onDeleteForever ? (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteForever(note.id)}
-                        title="Delete forever"
-                        className="folio-press shrink-0 rounded-[3px] px-1.5 py-[3px] text-[11px] text-[#d9a0a0] transition-colors hover:bg-folio-hover2"
-                      >
-                        Delete forever
-                      </button>
-                    ) : null}
+                      {kind === "archive" && onDelete ? (
+                        <button
+                          type="button"
+                          onClick={() => onDelete(note.id)}
+                          title="Move to Trash"
+                          className="f-link-btn"
+                        >
+                          Delete
+                        </button>
+                      ) : null}
+                      {kind === "trash" && onDeleteForever ? (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteForever(note.id)}
+                          title="Delete forever"
+                          className="f-link-btn !text-[var(--danger)]"
+                        >
+                          Delete forever
+                        </button>
+                      ) : null}
+                    </span>
                   </li>
                 );
               })}
@@ -181,7 +172,7 @@ export default function VaultDialog({
           )}
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-folio-line px-4 py-2 text-[10.5px] text-ink-600">
+        <footer className="f-dialog-foot">
           <span>Esc closes</span>
           <span>{kind === "trash" ? "30-day keep" : "Hidden from search"}</span>
         </footer>

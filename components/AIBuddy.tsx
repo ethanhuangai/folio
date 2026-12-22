@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AiMessage, Note } from "@/lib/types";
-import { CloseIcon, SendIcon, SparkIcon, TrashIcon, BookIcon, ChecklistIcon } from "./icons";
+import { BookIcon, ChecklistIcon, CloseIcon, SendIcon, TrashIcon } from "./icons";
 
 const STORAGE_KEY = "folio.ai.v1";
 
@@ -57,14 +57,12 @@ function AiText({ text }: { text: string }) {
 
   if (bullets.length >= 2) {
     return (
-      <ul className="space-y-[7px]">
+      <ul className="f-ai-bullets">
         {lines.map((line, index) => {
           const isBullet = /^[-*•]\s+/.test(line);
           return (
-            <li key={index} className={isBullet ? "flex gap-2" : "pl-[11px]"}>
-              {isBullet ? (
-                <span className="mt-[7px] h-[3px] w-[3px] shrink-0 rounded-full bg-ink-600" />
-              ) : null}
+            <li key={index} className={isBullet ? undefined : "pl-3"}>
+              {isBullet ? <span className="f-list-dot" /> : null}
               <span>{stripLine(line)}</span>
             </li>
           );
@@ -236,58 +234,57 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
   };
 
   return (
-    <aside
-      aria-label="AI Buddy"
-      className="folio-ai folio-glass flex h-full w-[300px] shrink-0 flex-col bg-ink-900"
-    >
-      <header className="flex h-9 shrink-0 items-center justify-between border-b border-folio-line px-2.5">
-        <div className="flex items-center gap-1.5 text-[12px] text-ink-300">
-          <SparkIcon size={13} className="text-accent-soft" />
-          AI Buddy
+    <aside aria-label="AI Buddy" className="f-ai f-pane">
+      <header className="f-ai-head">
+        <div className="f-ai-title">
+          <span className="f-ai-glyph" aria-hidden="true">
+            AI
+          </span>
+          <span>AI Buddy</span>
         </div>
-        <div className="flex items-center gap-[2px]">
+        <div className="f-ai-head-actions">
           <button
             type="button"
             aria-label="Clear AI messages"
             title="Clear messages"
             onClick={clear}
             disabled={messages.length === 0 && !busy}
-            className="folio-icon-btn folio-press grid h-6 w-6 place-items-center rounded-[3px] text-ink-600 transition-colors hover:bg-ink-800 hover:text-ink-300 disabled:opacity-30 disabled:hover:bg-transparent"
+            className="f-icon-btn"
           >
-            <TrashIcon size={13} />
+            <TrashIcon size={14} />
           </button>
           <button
             type="button"
             aria-label="Close AI Buddy"
             title="Close"
             onClick={onClose}
-            className="folio-icon-btn folio-press grid h-6 w-6 place-items-center rounded-[3px] text-ink-600 transition-colors hover:bg-ink-800 hover:text-ink-300"
+            className="f-icon-btn"
           >
-            <CloseIcon size={13} />
+            <CloseIcon size={14} />
           </button>
         </div>
       </header>
 
-      <div className="folio-ai-actions flex shrink-0 flex-col gap-[3px] border-b border-folio-line p-1.5">
+      <div className="f-ai-actions">
         <button
           type="button"
           onClick={() => ask("summarize")}
           aria-disabled={busy || !activeNote || activeLocked}
           disabled={busy || !activeNote || activeLocked}
           title={activeLocked ? "Unlock the note first" : undefined}
-          className="folio-pill-action folio-press flex items-center gap-2 rounded-[3px] px-2 py-[6px] text-left text-[12px] text-ink-400 transition-colors hover:bg-folio-hover3 hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          className="f-ai-action"
         >
-          <BookIcon size={13} className="shrink-0 text-ink-600" />
-          Summarize Current Note
+          <BookIcon size={14} />
+          Summarize current note
         </button>
         <button
           type="button"
           onClick={() => ask("day")}
           disabled={busy}
-          className="folio-pill-action folio-press flex items-center gap-2 rounded-[3px] px-2 py-[6px] text-left text-[12px] text-ink-400 transition-colors hover:bg-folio-hover3 hover:text-ink-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+          className="f-ai-action"
         >
-          <ChecklistIcon size={13} className="shrink-0 text-ink-600" />
-          View My Day
+          <ChecklistIcon size={14} />
+          View my day
         </button>
       </div>
 
@@ -296,39 +293,32 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
         role="log"
         aria-live="polite"
         aria-label="AI Buddy conversation"
-        className="flex-1 overflow-y-auto px-3 py-3"
+        className="f-ai-log"
       >
         {messages.length === 0 ? (
-          <div className="mt-6 px-1">
-            <SparkIcon size={20} className="text-ink-700" />
-            <p className="mt-3 text-[12.5px] leading-relaxed text-ink-500">
-              I can read every note and task in this vault.
-            </p>
-            <p className="mt-1.5 text-[11.5px] leading-relaxed text-ink-600">
-              Summarize the note you are reading, or ask for a calm view of your
-              day.
+          <div className="f-ai-empty">
+            <span className="f-ai-glyph is-large" aria-hidden="true">
+              AI
+            </span>
+            <p className="f-ai-empty-title">A calm view of your vault.</p>
+            <p className="f-ai-empty-copy">
+              Summarize the note you are reading, or ask for a clear view of your day.
             </p>
           </div>
         ) : null}
 
-        <div className="flex flex-col gap-4">
+        <div className="f-ai-thread">
           {messages.map((message) => (
-            <div key={message.id} className="folio-enter">
-              <div className="mb-[5px] text-[9.5px] font-medium uppercase tracking-[0.14em] text-ink-600">
-                {message.role === "user"
-                  ? "You"
-                  : message.role === "error"
-                    ? "Error"
-                    : "AI Buddy"}
+            <div key={message.id} className="f-enter">
+              <div className="f-ai-role">
+                {message.role === "user" ? "You" : message.role === "error" ? "Error" : "AI Buddy"}
               </div>
               {message.role === "error" ? (
-                <p className="folio-error-text text-[12px] leading-relaxed text-[#e08b8b]">{message.text}</p>
+                <p className="f-ai-error">{message.text}</p>
               ) : message.role === "user" ? (
-                <div className="folio-ai-bubble rounded-[4px] bg-folio-raise px-2.5 py-2 text-[12.5px] leading-relaxed text-ink-300">
-                  {message.text}
-                </div>
+                <div className="f-ai-user">{message.text}</div>
               ) : (
-                <div className="text-[12.5px] leading-[1.65] text-ink-300">
+                <div className="f-ai-text">
                   <AiText text={message.text} />
                 </div>
               )}
@@ -337,17 +327,15 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
 
           {busy ? (
             <div>
-              <div className="mb-[5px] text-[9.5px] font-medium uppercase tracking-[0.14em] text-ink-600">
-                AI Buddy
-              </div>
-              <div className="flex items-center gap-1 text-[11.5px] text-ink-600">
-                <span className="folio-dot h-[4px] w-[4px] rounded-full bg-ink-500" />
+              <div className="f-ai-role">AI Buddy</div>
+              <div className="f-ai-reading">
+                <span className="f-dot h-1 w-1 rounded-full bg-[var(--text-3)]" />
                 <span
-                  className="folio-dot h-[4px] w-[4px] rounded-full bg-ink-500"
+                  className="f-dot h-1 w-1 rounded-full bg-[var(--text-3)]"
                   style={{ animationDelay: "160ms" }}
                 />
                 <span
-                  className="folio-dot h-[4px] w-[4px] rounded-full bg-ink-500"
+                  className="f-dot h-1 w-1 rounded-full bg-[var(--text-3)]"
                   style={{ animationDelay: "320ms" }}
                 />
                 <span className="ml-1">Reading your notes…</span>
@@ -357,8 +345,8 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-folio-line p-2">
-        <div className="folio-ai-input flex items-center gap-1 rounded-[4px] bg-folio-raise pl-2.5 pr-1">
+      <div className="f-ai-composer">
+        <div className="f-ai-input">
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -370,14 +358,13 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
             }}
             placeholder="Ask about your notes…"
             aria-label="Ask AI Buddy"
-            className="h-9 w-full bg-transparent text-[12.5px] text-ink-200 outline-none placeholder:text-ink-600"
           />
           <button
             type="button"
             aria-label="Send"
             disabled={busy || !input.trim()}
             onClick={submitInput}
-            className="folio-ai-send folio-press grid h-7 w-7 shrink-0 place-items-center rounded-[3px] text-ink-500 transition-colors hover:bg-folio-strong hover:text-ink-200 disabled:opacity-30 disabled:hover:bg-transparent"
+            className="f-ai-send"
           >
             <SendIcon size={14} />
           </button>

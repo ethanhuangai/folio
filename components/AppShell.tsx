@@ -133,7 +133,7 @@ export default function AppShell() {
   const [focusMode, setFocusMode] = useState(false);
   const [mode, setMode] = useState<"reading" | "editing">("reading");
   const [typewriter, setTypewriter] = useState(false);
-  const [docSize, setDocSize] = useState<number>(15.5);
+  const [docSize, setDocSize] = useState<number>(17);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1331,16 +1331,9 @@ export default function AppShell() {
   ) : null;
 
   const noticeBanner = notice ? (
-    <div
-      role="alert"
-      className="folio-notice folio-error-text folio-enter flex shrink-0 items-center justify-between gap-3 border-b border-ink-800 bg-folio-danger px-3 py-[6px] text-[11.5px] text-[#d9a0a0]"
-    >
+    <div role="alert" className="f-notice">
       <span className="truncate">{notice}</span>
-      <button
-        type="button"
-        onClick={() => setNotice(null)}
-        className="shrink-0 text-[11px] text-ink-500 hover:text-ink-300"
-      >
+      <button type="button" onClick={() => setNotice(null)}>
         Dismiss
       </button>
     </div>
@@ -1349,22 +1342,22 @@ export default function AppShell() {
   return (
     <>
       {inFocus ? (
-        <div className="folio-focus-root folio-focus-in flex h-screen w-screen flex-col overflow-hidden bg-ink-900 text-ink-100">
+        <div className="f-focus f-focus-in">
           {noticeBanner}
-          <div className="relative min-h-0 flex-1">
+          <div className="f-focus-main">
             {editorNode}
             <button
               type="button"
               onClick={() => setFocusMode(false)}
               title="Exit focus mode (Esc)"
-              className="folio-exit-focus folio-press fixed right-4 top-3 z-20 rounded-[3px] px-1.5 py-1 text-[10.5px] text-ink-600 opacity-60 transition-opacity hover:bg-folio-hover hover:text-ink-300 hover:opacity-100 focus-visible:opacity-100"
+              className="f-focus-exit"
             >
               Focus mode · Esc
             </button>
           </div>
         </div>
       ) : (
-        <div className="folio-shell flex h-screen w-screen overflow-hidden bg-ink-950 text-ink-100">
+        <div className="f-shell">
           <Ribbon
             explorerOpen={explorerOpen}
             graphActive={activeKey === GRAPH_KEY}
@@ -1382,7 +1375,7 @@ export default function AppShell() {
           />
 
           <div
-            className="folio-panel-left"
+            className="f-left"
             data-open={explorerOpen}
             aria-hidden={explorerHidden || undefined}
             inert={explorerHidden}
@@ -1410,7 +1403,7 @@ export default function AppShell() {
             />
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="f-main">
             <TabBar
               tabs={tabViews}
               activeKey={activeKey}
@@ -1420,8 +1413,8 @@ export default function AppShell() {
 
             {noticeBanner}
 
-            <div className="flex min-h-0 flex-1">
-              <main className="min-w-0 flex-1 overflow-hidden">
+            <div className="f-stage">
+              <main className="f-main-pane">
                 {activeKey === GRAPH_KEY ? (
                   <GraphView
                     notes={uiNotes}
@@ -1432,36 +1425,36 @@ export default function AppShell() {
                 ) : activeNote ? (
                   editorNode
                 ) : (
-                  <div className="folio-view folio-glass flex h-full flex-col items-center justify-center gap-2 bg-ink-900 px-6 text-center">
+                  <div className="f-empty-center">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src="/brand/folio/folio-mark.svg"
                       alt=""
-                      width={36}
-                      height={36}
+                      width={40}
+                      height={40}
                       draggable={false}
-                      className="folio-logo-tile h-9 w-9 select-none"
+                      className="f-empty-logo select-none"
                     />
-                    <p className="mt-1 text-[12.5px] text-ink-400">
+                    <p className="f-empty-title !mt-1">
                       {notes.length === 0 ? "Your vault is empty." : "No note is open."}
                     </p>
-                    <p className="max-w-[300px] text-[11.5px] leading-relaxed text-ink-600">
+                    <p className="f-empty-copy max-w-[300px]">
                       {notes.length === 0
                         ? "Create your first note to begin. Ctrl+K searches notes and creates new ones."
                         : "Pick a file from the explorer, or press Ctrl+K to search."}
                     </p>
-                    <div className="mt-2 flex items-center gap-2">
+                    <div className="f-empty-actions">
                       <button
                         type="button"
                         onClick={() => void createNote("note")}
-                        className="folio-pill-btn folio-press rounded-[3px] border border-ink-800 px-2.5 py-[5px] text-[11.5px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-100"
+                        className="f-btn f-btn-sm f-btn-primary"
                       >
                         New note
                       </button>
                       <button
                         type="button"
                         onClick={openGraph}
-                        className="folio-pill-btn folio-press rounded-[3px] border border-ink-800 px-2.5 py-[5px] text-[11.5px] text-ink-300 transition-colors hover:bg-ink-800 hover:text-ink-100"
+                        className="f-btn f-btn-sm"
                       >
                         Graph view
                       </button>
@@ -1471,7 +1464,7 @@ export default function AppShell() {
               </main>
 
               <div
-                className="folio-panel-right"
+                className="f-right"
                 data-open={aiOpen}
                 aria-hidden={aiHidden || undefined}
                 inert={aiHidden}
@@ -1491,12 +1484,12 @@ export default function AppShell() {
       )}
 
       {toast ? (
-        <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex justify-center px-4">
+        <div className="f-toast-wrap">
           <div
             role="status"
             aria-live="polite"
             data-state={toastClosing ? "closing" : "open"}
-            className="folio-toast rounded-[4px] border border-ink-800 bg-folio-soft px-3 py-[6px] text-[11.5px] text-ink-300 shadow-[0_8px_24px_rgba(0,0,0,0.4)]"
+            className="f-toast"
           >
             {toast}
           </div>

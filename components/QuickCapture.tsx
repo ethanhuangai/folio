@@ -55,7 +55,7 @@ export default function QuickCapture({
   return (
     <div
       data-state={closing ? "closing" : "open"}
-      className="folio-overlay fixed inset-0 z-50 flex items-start justify-center bg-black/45 px-4 pt-[18vh]"
+      className="f-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
@@ -72,24 +72,18 @@ export default function QuickCapture({
             onClose();
           }
         }}
-        className="folio-capture folio-dialog folio-glass w-full max-w-[460px] overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)] outline-none"
+        className="f-dialog f-capture outline-none"
       >
-        <div className="flex items-center gap-2 border-b border-ink-800 px-3 py-2">
-          <PencilIcon size={13} className="text-ink-600" />
-          <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-ink-500">
-            Quick capture
-          </span>
-          <span className="ml-auto text-[10.5px] text-ink-600">
-            {showTemplates ? "new note" : "to Inbox"}
-          </span>
+        <div className="f-capture-head">
+          <PencilIcon size={15} />
+          <span className="f-capture-title">Quick capture</span>
+          <span className="f-capture-dest">{showTemplates ? "New from template" : "To Inbox"}</span>
         </div>
 
         {showTemplates ? (
-          <div className="max-h-[280px] overflow-y-auto py-1.5">
+          <div className="f-capture-list">
             {templates.length === 0 ? (
-              <p className="px-3 py-3 text-[12px] text-ink-600">
-                No templates yet. Add one in Settings.
-              </p>
+              <p className="f-palette-empty">No templates yet. Add one in Settings.</p>
             ) : (
               templates.map((template) => (
                 <button
@@ -99,12 +93,12 @@ export default function QuickCapture({
                     onUseTemplate?.(template);
                     onClose();
                   }}
-                  className="flex w-full items-center gap-2.5 px-3 py-[7px] text-left text-[12.5px] text-ink-300 transition-colors duration-fast ease-folio hover:bg-folio-hover hover:text-ink-100"
+                  className="f-capture-row"
                 >
                   {template.type === "todo" ? (
-                    <ChecklistIcon size={14} className="shrink-0 text-ink-600" />
+                    <ChecklistIcon size={15} />
                   ) : (
-                    <NoteIcon size={14} className="shrink-0 text-ink-600" />
+                    <NoteIcon size={15} />
                   )}
                   <span className="min-w-0 flex-1 truncate">{template.name}</span>
                 </button>
@@ -115,7 +109,7 @@ export default function QuickCapture({
           <textarea
             ref={inputRef}
             value={text}
-            rows={3}
+            rows={4}
             maxLength={500}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={(event) => {
@@ -129,35 +123,31 @@ export default function QuickCapture({
             }}
             placeholder="One thought, saved as a task in Inbox…"
             aria-label="Thought to capture"
-            className="block w-full resize-none bg-transparent px-3 py-3 text-[13.5px] leading-relaxed text-ink-200 outline-none placeholder:text-ink-600"
+            className="f-capture-input"
           />
         )}
 
         {error ? (
-          <p role="alert" className="folio-error-text px-3 pb-2 text-[11.5px] text-[#e08b8b]">
+          <p role="alert" className="f-capture-error">
             {error}
           </p>
         ) : null}
 
         {showTemplates ? (
-          <div className="flex items-center justify-between gap-3 border-t border-folio-line px-3 py-2">
-            <span className="text-[10.5px] text-ink-600">Pick a template to start a note</span>
-            <button
-              type="button"
-              onClick={() => setShowTemplates(false)}
-              className="folio-press rounded-[3px] px-1.5 py-[3px] text-[11px] text-ink-400 transition-colors hover:bg-folio-hover hover:text-ink-100"
-            >
+          <div className="f-capture-foot">
+            <span className="f-capture-hint">Pick a template to start a note.</span>
+            <button type="button" onClick={() => setShowTemplates(false)} className="f-btn f-btn-sm f-btn-quiet">
               Back
             </button>
           </div>
         ) : (
-          <div className="flex items-center justify-between gap-3 border-t border-folio-line px-3 py-2">
+          <div className="f-capture-foot">
             <button
               type="button"
               disabled={busy || templates.length === 0}
               onClick={() => setShowTemplates(true)}
               title="Start a new note from a template"
-              className="folio-press rounded-[3px] px-1 py-[3px] text-[10.5px] text-ink-500 transition-colors hover:text-ink-200 disabled:opacity-40"
+              className="f-link-btn"
             >
               Start from a template
             </button>
@@ -165,7 +155,7 @@ export default function QuickCapture({
               type="button"
               onClick={() => void submit()}
               disabled={busy || !text.trim()}
-              className="folio-primary-pill folio-press shrink-0 rounded-[3px] bg-folio-raise px-2.5 py-[4px] text-[11.5px] text-ink-200 hover:bg-ink-800 disabled:opacity-40 disabled:hover:bg-folio-raise"
+              className="f-btn f-btn-sm f-btn-primary"
             >
               {busy ? "Saving…" : "Capture"}
             </button>

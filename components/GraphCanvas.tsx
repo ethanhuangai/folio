@@ -67,22 +67,22 @@ type CanvasPalette = {
 /** Dark modes share one canvas palette; both Light modes use darker ink. */
 const PALETTES: Record<"dark" | "light", CanvasPalette> = {
   dark: {
-    note: "#a78bfa",
-    active: "#e4e4e7",
-    missing: "#4b4b53",
-    labelNote: "#c4c4cc",
-    labelActive: "#e4e4e7",
-    labelMissing: "#71717a",
-    link: "#3f3f46",
+    note: "#93a9ff",
+    active: "#f5f6f7",
+    missing: "#66707d",
+    labelNote: "#b6bdc8",
+    labelActive: "#f5f6f7",
+    labelMissing: "#8a93a0",
+    link: "rgba(255,255,255,0.12)",
   },
   light: {
-    note: "#7c3aed",
-    active: "#18181b",
-    missing: "#b6b6bd",
-    labelNote: "#3f3f46",
-    labelActive: "#111113",
-    labelMissing: "#71717a",
-    link: "#c8c8ce",
+    note: "#3653e6",
+    active: "#14171c",
+    missing: "#8a929e",
+    labelNote: "#4e5663",
+    labelActive: "#14171c",
+    labelMissing: "#646d7a",
+    link: "rgba(15,17,21,0.13)",
   },
 };
 
@@ -167,7 +167,7 @@ export default function GraphCanvas({
     (node: CanvasNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
       const created = node.created;
       const isActive = Boolean(node.noteId) && node.noteId === activeRef.current;
-      const radius = created ? (isActive ? 5 : 4) : 2.6;
+      const radius = created ? (isActive ? 5 : 3.6) : 2.4;
       const x = node.x ?? 0;
       const y = node.y ?? 0;
 
@@ -180,7 +180,7 @@ export default function GraphCanvas({
       const text = label.length > 26 ? `${label.slice(0, 25)}…` : label;
       const fontSize = Math.max(2.2, 10.5 / globalScale);
 
-      ctx.font = `400 ${fontSize}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif`;
+      ctx.font = `450 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
       ctx.fillStyle = created ? (isActive ? palette.labelActive : palette.labelNote) : palette.labelMissing;

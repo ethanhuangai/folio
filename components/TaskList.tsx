@@ -31,33 +31,21 @@ export default function TaskList({ tasks, onChange }: Props) {
   };
 
   return (
-    <div>
+    <div className="f-task-list">
       <ul className="flex flex-col">
         {tasks.map((task) => (
-          <li key={task.id} className="folio-task-row group flex items-start gap-2.5 rounded-[3px] py-[5px]">
+          <li key={task.id} className={`f-task-row${task.done ? " is-done" : ""}`}>
             <button
               type="button"
               role="checkbox"
               aria-checked={task.done}
               aria-label={task.text}
               onClick={() => toggle(task.id)}
-              className={`folio-press mt-[1px] grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[3px] border transition-colors ${
-                task.done
-                  ? "border-accent bg-accent text-white"
-                  : "border-ink-600 text-transparent hover:border-ink-500 hover:bg-folio-hover2"
-              }`}
+              className="f-check"
             >
               <CheckIcon size={11} />
             </button>
-            <button
-              type="button"
-              onClick={() => toggle(task.id)}
-              className={`flex-1 text-left text-[13.5px] leading-[1.5] transition-colors ${
-                task.done
-                  ? "text-ink-600 line-through decoration-ink-600"
-                  : "text-ink-300"
-              }`}
-            >
+            <button type="button" onClick={() => toggle(task.id)} className="f-task-text">
               {task.text}
             </button>
             <button
@@ -65,17 +53,17 @@ export default function TaskList({ tasks, onChange }: Props) {
               aria-label={`Delete ${task.text}`}
               title="Delete task"
               onClick={() => remove(task.id)}
-              className="folio-press mt-[2px] grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[3px] text-ink-600 opacity-0 transition-[opacity,background-color,color,transform] duration-150 ease-folio hover:bg-folio-hover2 hover:text-ink-300 focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100"
+              className="f-task-del"
             >
-              <CloseIcon size={11} />
+              <CloseIcon size={12} />
             </button>
           </li>
         ))}
       </ul>
 
-      <div className="mt-1 flex items-center gap-2.5 rounded-[3px] py-[3px]">
-        <span className="grid h-[15px] w-[15px] shrink-0 place-items-center text-ink-600">
-          <PlusIcon size={13} />
+      <div className="f-task-add">
+        <span aria-hidden="true">
+          <PlusIcon size={14} />
         </span>
         <input
           value={draft}
@@ -90,7 +78,6 @@ export default function TaskList({ tasks, onChange }: Props) {
           maxLength={500}
           placeholder="Add a task, press Enter"
           aria-label="Add a task"
-          className="w-full bg-transparent text-[13.5px] text-ink-200 outline-none"
         />
       </div>
     </div>

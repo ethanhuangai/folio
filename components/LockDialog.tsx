@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { MAX_PASSCODE, MIN_PASSCODE } from "@/lib/lock";
-import { LockIcon } from "./icons";
+import { CloseIcon, LockIcon } from "./icons";
 
 export type LockIntent = "set" | "unlock" | "remove";
 
@@ -96,13 +96,10 @@ export default function LockDialog({
     else onClose();
   };
 
-  const inputClass =
-    "mt-1 block w-full rounded-[3px] border border-ink-800 bg-folio-sunken px-2.5 py-1.5 text-[12.5px] text-ink-200 outline-none placeholder:text-ink-600 focus:border-[#a78bfa]";
-
   return (
     <div
       data-state="open"
-      className="folio-overlay fixed inset-0 z-[70] flex items-start justify-center bg-black/45 px-4 pt-[16vh]"
+      className="f-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !busy) onClose();
       }}
@@ -111,149 +108,164 @@ export default function LockDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="folio-lock-title"
-        className="folio-dialog folio-glass w-full max-w-[400px] overflow-hidden rounded-[6px] border border-ink-800 bg-ink-900 shadow-[0_20px_60px_rgba(0,0,0,0.55)]"
+        className="f-dialog f-lock"
       >
-        <header className="flex h-11 items-center gap-2 border-b border-folio-line px-4">
-          <LockIcon size={14} className="text-ink-500" />
-          <h2 id="folio-lock-title" className="text-[12.5px] font-medium text-ink-100">
+        <header className="f-dialog-head">
+          <h2 id="folio-lock-title" className="f-dialog-title">
+            <LockIcon size={16} />
             {TITLES[intent]}
           </h2>
+          <button
+            type="button"
+            aria-label="Close"
+            title="Close (Esc)"
+            disabled={busy}
+            onClick={onClose}
+            className="f-icon-btn"
+          >
+            <CloseIcon size={15} />
+          </button>
         </header>
 
         {resetMode ? (
-          <div className="p-4">
-            <p className="text-[12px] leading-relaxed text-ink-300">
+          <div className="f-lock-body">
+            <p className="f-lock-copy">
               Remove the lock from “{noteTitle}” without the passcode?
             </p>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-ink-500">
-              The note becomes visible in Folio again. The lock is a privacy lock inside Folio;
-              it does not encrypt the note on disk.
+            <p className="f-lock-help">
+              The note becomes visible in Folio again. The lock is a privacy lock inside Folio; it
+              does not encrypt the note on disk.
             </p>
             {error ? (
-              <p role="alert" className="folio-error-text mt-2 text-[11.5px] text-[#e08b8b]">
+              <p role="alert" className="f-lock-error mt-3">
                 {error}
               </p>
             ) : null}
-            <div className="mt-4 flex items-center justify-end gap-2">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setResetMode(false);
-                  setError(null);
-                }}
-                className="folio-press rounded-[3px] px-2 py-[4px] text-[11.5px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
-              >
-                Back
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void confirmReset()}
-                className="folio-press rounded-[3px] border border-[#6b3030] px-2.5 py-[4px] text-[11.5px] text-[#e0a0a0] transition-colors hover:bg-folio-danger disabled:opacity-40"
-              >
-                {busy ? "Removing…" : "Remove lock"}
-              </button>
+            <div className="f-lock-actions mt-5">
+              <span />
+              <div className="f-lock-buttons">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setResetMode(false);
+                    setError(null);
+                  }}
+                  className="f-btn f-btn-sm f-btn-quiet"
+                >
+                  Back
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void confirmReset()}
+                  className="f-btn f-btn-sm f-btn-danger"
+                >
+                  {busy ? "Removing…" : "Remove lock"}
+                </button>
+              </div>
             </div>
           </div>
         ) : (
           <form
-            className="p-4"
+            className="f-lock-body"
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
           >
-            <p className="text-[12px] leading-relaxed text-ink-400">
-              {intent === "set"
-                ? `Choose a passcode for “${noteTitle}”. The note stays hidden in the explorer, search and AI Buddy until you unlock it.`
-                : intent === "unlock"
-                  ? `Enter the passcode to open “${noteTitle}” for this session.`
-                  : `Enter the passcode to remove the lock from “${noteTitle}”.`}
-            </p>
+            <div className="f-lock-form">
+              <p className="f-lock-copy !mb-0">
+                {intent === "set"
+                  ? `Choose a passcode for “${noteTitle}”. The note stays hidden in the explorer, search and AI Buddy until you unlock it.`
+                  : intent === "unlock"
+                    ? `Enter the passcode to open “${noteTitle}” for this session.`
+                    : `Enter the passcode to remove the lock from “${noteTitle}”.`}
+              </p>
 
-            <label className="mt-3 block text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
-              {intent === "set" ? "Passcode" : "Passcode"}
-              <input
-                ref={inputRef}
-                type="password"
-                value={passcode}
-                onChange={(event) => setPasscode(event.target.value)}
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={MAX_PASSCODE}
-                aria-label="Passcode"
-                className={inputClass}
-              />
-            </label>
-
-            {intent === "set" ? (
-              <label className="mt-3 block text-[10.5px] font-medium uppercase tracking-[0.1em] text-ink-500">
-                Confirm passcode
+              <label className="f-field">
+                <span className="f-field-label">Passcode</span>
                 <input
+                  ref={inputRef}
                   type="password"
-                  value={confirm}
-                  onChange={(event) => setConfirm(event.target.value)}
+                  value={passcode}
+                  onChange={(event) => setPasscode(event.target.value)}
                   autoComplete="off"
                   spellCheck={false}
                   maxLength={MAX_PASSCODE}
-                  aria-label="Confirm passcode"
-                  className={inputClass}
+                  aria-label="Passcode"
+                  className="f-input"
                 />
               </label>
-            ) : null}
 
-            {intent === "set" ? (
-              <p className="mt-3 text-[11px] leading-relaxed text-ink-600">
-                Use at least {MIN_PASSCODE} characters. This is a privacy lock inside Folio. Note
-                content stays in your local files and is not encrypted on disk.
-              </p>
-            ) : null}
+              {intent === "set" ? (
+                <label className="f-field">
+                  <span className="f-field-label">Confirm passcode</span>
+                  <input
+                    type="password"
+                    value={confirm}
+                    onChange={(event) => setConfirm(event.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    maxLength={MAX_PASSCODE}
+                    aria-label="Confirm passcode"
+                    className="f-input"
+                  />
+                </label>
+              ) : null}
 
-            {error ? (
-              <p role="alert" className="folio-error-text mt-2 text-[11.5px] text-[#e08b8b]">
-                {error}
-              </p>
-            ) : null}
+              {intent === "set" ? (
+                <p className="f-lock-help">
+                  Use at least {MIN_PASSCODE} characters. This is a privacy lock inside Folio. Note
+                  content stays in your local files and is not encrypted on disk.
+                </p>
+              ) : null}
 
-            <div className="mt-4 flex items-center justify-between gap-2">
-              {intent !== "set" ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setResetMode(true);
-                    setError(null);
-                  }}
-                  className="folio-press rounded-[3px] px-1.5 py-[4px] text-[10.5px] text-ink-600 transition-colors hover:text-ink-300"
-                >
-                  Forgot passcode?
-                </button>
-              ) : (
-                <span />
-              )}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onClose}
-                  className="folio-press rounded-[3px] px-2 py-[4px] text-[11.5px] text-ink-500 transition-colors hover:bg-folio-hover hover:text-ink-200"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="folio-primary-pill folio-press rounded-[3px] bg-folio-raise px-2.5 py-[4px] text-[11.5px] text-ink-200 hover:bg-ink-800 disabled:opacity-40 disabled:hover:bg-folio-raise"
-                >
-                  {busy
-                    ? "Please wait…"
-                    : intent === "set"
-                      ? "Lock note"
-                      : intent === "unlock"
-                        ? "Unlock"
-                        : "Remove lock"}
-                </button>
+              {error ? (
+                <p role="alert" className="f-lock-error">
+                  {error}
+                </p>
+              ) : null}
+
+              <div className="f-lock-actions">
+                {intent !== "set" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      setResetMode(true);
+                      setError(null);
+                    }}
+                    className="f-link-btn -ml-2"
+                  >
+                    Forgot passcode?
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="f-lock-buttons">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={onClose}
+                    className="f-btn f-btn-sm f-btn-quiet"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="f-btn f-btn-sm f-btn-primary"
+                  >
+                    {busy
+                      ? "Please wait…"
+                      : intent === "set"
+                        ? "Lock note"
+                        : intent === "unlock"
+                          ? "Unlock"
+                          : "Remove lock"}
+                  </button>
+                </div>
               </div>
             </div>
           </form>
