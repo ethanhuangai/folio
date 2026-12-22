@@ -4,8 +4,8 @@
 
 /* ---------------------------------------------------------------------------
    Folio — Apple × Obsidian
-   Default: matte Obsidian panes on a quiet canvas.
-   Glass: Apple materials around one crisp writing sheet.
+   Default: a quiet canvas with one writing sheet.
+   Glass: frosted panes over a soft ambient field, around one crisp writing sheet.
    Attributes on <html>: data-style="default|glass", data-mode="dark|light".
    --------------------------------------------------------------------------- */
 
@@ -2078,7 +2078,7 @@ html[data-style="glass"] .f-focus-exit {
 }
 
 /* ---------------------------------------------------------------------------
-   AI Buddy
+   AI helper
    --------------------------------------------------------------------------- */
 
 .f-ai {

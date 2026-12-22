@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BookIcon,
   FilesIcon,
   FocusIcon,
   GraphIcon,
@@ -91,10 +92,8 @@ export default function Ribbon({
         <GraphIcon size={18} />
       </RibbonButton>
 
-      <RibbonButton active={aiOpen} toggle label="AI Buddy" onClick={onAi}>
-        <span className="f-ai-glyph" aria-hidden="true">
-          AI
-        </span>
+      <RibbonButton active={aiOpen} toggle label="AI helper" onClick={onAi}>
+        <BookIcon size={17} />
       </RibbonButton>
 
       <div className="f-ribbon-group">

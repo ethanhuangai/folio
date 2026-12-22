@@ -121,7 +121,7 @@ export default function QuickCapture({
                 void submit();
               }
             }}
-            placeholder="One thought, saved as a task in Inbox…"
+            placeholder="Add a task to Inbox…"
             aria-label="Thought to capture"
             className="f-capture-input"
           />

@@ -133,7 +133,7 @@ export default function AppShell() {
   const [focusMode, setFocusMode] = useState(false);
   const [mode, setMode] = useState<"reading" | "editing">("reading");
   const [typewriter, setTypewriter] = useState(false);
-  const [docSize, setDocSize] = useState<number>(17);
+  const [docSize, setDocSize] = useState<number>(15);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -1125,7 +1125,7 @@ export default function AppShell() {
     },
     {
       id: "ai",
-      label: aiOpen ? "Hide AI Buddy" : "Show AI Buddy",
+      label: aiOpen ? "Hide AI helper" : "Show AI helper",
       run: () => setAiOpen((value) => !value),
     },
     { id: "graph", label: "Open graph view", run: openGraph },
@@ -1343,6 +1343,7 @@ export default function AppShell() {
     <>
       {inFocus ? (
         <div className="f-focus f-focus-in">
+          <div className="f-ambient" aria-hidden="true" />
           {noticeBanner}
           <div className="f-focus-main">
             {editorNode}
@@ -1358,6 +1359,7 @@ export default function AppShell() {
         </div>
       ) : (
         <div className="f-shell">
+          <div className="f-ambient" aria-hidden="true" />
           <Ribbon
             explorerOpen={explorerOpen}
             graphActive={activeKey === GRAPH_KEY}

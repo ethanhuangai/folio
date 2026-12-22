@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
+import "./design-refresh.css";
 
 export const metadata: Metadata = {
   title: "Folio",
-  description: "A quiet local-first workspace for notes, tasks and ideas.",
+  description: "A local-first workspace for notes, tasks and ideas.",
   applicationName: "Folio",
 };
 

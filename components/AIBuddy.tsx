@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { AiMessage, Note } from "@/lib/types";
-import { BookIcon, ChecklistIcon, CloseIcon, SendIcon, TrashIcon } from "./icons";
+import { BookIcon, CloseIcon, SendIcon, TrashIcon } from "./icons";
 
 const STORAGE_KEY = "folio.ai.v1";
 
@@ -234,13 +234,11 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
   };
 
   return (
-    <aside aria-label="AI Buddy" className="f-ai f-pane">
+    <aside aria-label="AI helper" className="f-ai f-pane">
       <header className="f-ai-head">
         <div className="f-ai-title">
-          <span className="f-ai-glyph" aria-hidden="true">
-            AI
-          </span>
-          <span>AI Buddy</span>
+          <BookIcon size={14} />
+          <span>AI helper</span>
         </div>
         <div className="f-ai-head-actions">
           <button
@@ -255,7 +253,7 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
           </button>
           <button
             type="button"
-            aria-label="Close AI Buddy"
+            aria-label="Close AI helper"
             title="Close"
             onClick={onClose}
             className="f-icon-btn"
@@ -274,7 +272,6 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
           title={activeLocked ? "Unlock the note first" : undefined}
           className="f-ai-action"
         >
-          <BookIcon size={14} />
           Summarize current note
         </button>
         <button
@@ -283,7 +280,6 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
           disabled={busy}
           className="f-ai-action"
         >
-          <ChecklistIcon size={14} />
           View my day
         </button>
       </div>
@@ -292,18 +288,13 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
         ref={scrollRef}
         role="log"
         aria-live="polite"
-        aria-label="AI Buddy conversation"
+        aria-label="AI helper conversation"
         className="f-ai-log"
       >
         {messages.length === 0 ? (
           <div className="f-ai-empty">
-            <span className="f-ai-glyph is-large" aria-hidden="true">
-              AI
-            </span>
-            <p className="f-ai-empty-title">A calm view of your vault.</p>
-            <p className="f-ai-empty-copy">
-              Summarize the note you are reading, or ask for a clear view of your day.
-            </p>
+            <p className="f-ai-empty-title">Ask about this note, or ask for a summary.</p>
+            <p className="f-ai-empty-copy">Type a question below.</p>
           </div>
         ) : null}
 
@@ -311,7 +302,7 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
           {messages.map((message) => (
             <div key={message.id} className="f-enter">
               <div className="f-ai-role">
-                {message.role === "user" ? "You" : message.role === "error" ? "Error" : "AI Buddy"}
+                {message.role === "user" ? "You" : message.role === "error" ? "Error" : "AI helper"}
               </div>
               {message.role === "error" ? (
                 <p className="f-ai-error">{message.text}</p>
@@ -327,7 +318,7 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
 
           {busy ? (
             <div>
-              <div className="f-ai-role">AI Buddy</div>
+              <div className="f-ai-role">AI helper</div>
               <div className="f-ai-reading">
                 <span className="f-dot h-1 w-1 rounded-full bg-[var(--text-3)]" />
                 <span
@@ -357,7 +348,7 @@ export default function AIBuddy({ notes, activeNote, lockedIds, activeLocked, op
               }
             }}
             placeholder="Ask about your notes…"
-            aria-label="Ask AI Buddy"
+            aria-label="Ask AI helper"
           />
           <button
             type="button"

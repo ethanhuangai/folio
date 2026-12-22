@@ -11,7 +11,6 @@ import Markdown from "./Markdown";
 import TaskList from "./TaskList";
 import {
   ArchiveIcon,
-  BookIcon,
   CheckIcon,
   CloseIcon,
   CopyIcon,
@@ -20,13 +19,12 @@ import {
   LinkIcon,
   LockIcon,
   MoreIcon,
-  PencilIcon,
   PinIcon,
   PrinterIcon,
   TrashIcon,
 } from "./icons";
 
-export const DOC_SIZES = [14, 15.5, 17, 18.5] as const;
+export const DOC_SIZES = [13.5, 15, 16.5, 18] as const;
 
 type Props = {
   note: Note;
@@ -414,7 +412,7 @@ export default function Editor({
           <p className="f-empty-title mt-5">This note is locked</p>
           <p className="f-empty-copy">
             Enter the passcode to read or edit it. Its content stays hidden in the explorer,
-            search and AI Buddy until then.
+            search and AI helper until then.
           </p>
           <div className="mt-5 flex items-center gap-2">
             <button type="button" onClick={onUnlock} className="f-btn f-btn-sm">
@@ -490,7 +488,6 @@ export default function Editor({
                     onClick={() => onMode("reading")}
                     className="f-seg-btn"
                   >
-                    <BookIcon size={13} />
                     Reading
                   </button>
                   <button
@@ -499,7 +496,6 @@ export default function Editor({
                     onClick={() => onMode("editing")}
                     className="f-seg-btn"
                   >
-                    <PencilIcon size={13} />
                     Editing
                   </button>
                 </div>
@@ -729,12 +725,12 @@ export default function Editor({
                 spellCheck={false}
                 aria-label="Note body"
                 placeholder="Start writing. Type [[Page Title]] to link another note."
-                style={{ fontSize: `${Math.max(13, docSize - 0.5)}px`, lineHeight: 1.68 }}
+                style={{ fontSize: `${docSize}px`, lineHeight: 1.62 }}
                 className="f-writing"
               />
             ) : note.content.trim() ? (
               <div
-                style={{ fontSize: `${docSize}px`, lineHeight: 1.7 }}
+                style={{ fontSize: `${docSize}px`, lineHeight: 1.62 }}
                 className="f-reading"
               >
                 <Markdown

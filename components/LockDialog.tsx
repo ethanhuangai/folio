@@ -177,7 +177,7 @@ export default function LockDialog({
             <div className="f-lock-form">
               <p className="f-lock-copy !mb-0">
                 {intent === "set"
-                  ? `Choose a passcode for “${noteTitle}”. The note stays hidden in the explorer, search and AI Buddy until you unlock it.`
+                  ? `Choose a passcode for “${noteTitle}”. The note stays hidden in the explorer, search and AI helper until you unlock it.`
                   : intent === "unlock"
                     ? `Enter the passcode to open “${noteTitle}” for this session.`
                     : `Enter the passcode to remove the lock from “${noteTitle}”.`}

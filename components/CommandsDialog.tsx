@@ -83,9 +83,9 @@ const GROUPS: ControlGroup[] = [
     ],
   },
   {
-    title: "AI Buddy",
+    title: "AI helper",
     controls: [
-      { label: "Show or hide AI Buddy", tag: COMMAND },
+      { label: "Show or hide AI helper", tag: COMMAND },
       { label: "Send a message", keys: "Enter" },
     ],
   },

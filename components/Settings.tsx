@@ -34,13 +34,13 @@ type Props = {
 type SettingsSection = "appearance" | "templates" | "backups";
 
 const STYLES: { id: FolioStyle; name: string; description: string }[] = [
-  { id: "default", name: "Default", description: "Matte and sharp." },
-  { id: "glass", name: "Glass", description: "Frosted materials." },
+  { id: "default", name: "Default", description: "Matte, flat panes around one writing sheet." },
+  { id: "glass", name: "Glass", description: "Frosted glass over a soft color field." },
 ];
 
 const MODES: { id: FolioMode; name: string; description: string }[] = [
-  { id: "dark", name: "Dark", description: "Deep and quiet." },
-  { id: "light", name: "Light", description: "Clean and bright." },
+  { id: "dark", name: "Dark", description: "Dark background with light text." },
+  { id: "light", name: "Light", description: "Light background with dark text." },
 ];
 
 const NEW_TEMPLATE = "__new__";

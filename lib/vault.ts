@@ -11,7 +11,7 @@ export function isArchived(note: Note): boolean {
   return !note.trashedAt && note.archived;
 }
 
-/** Notes that appear in the explorer, search, graph and AI Buddy. */
+/** Notes that appear in the explorer, search, graph and AI helper. */
 export function isActive(note: Note): boolean {
   return !note.trashedAt && !note.archived;
 }
