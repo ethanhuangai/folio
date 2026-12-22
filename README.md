@@ -1,39 +1,31 @@
 # Folio
 
 <p align="center">
-  <img src="docs/readme-banner.png" alt="Folio — Folded F mark and wordmark, with the line: A quiet, local-first note and to-do workspace." width="760" />
+  <img src="docs/readme-banner.png" alt="Folio — the Leaves mark and wordmark" width="880" />
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-7c3aed" alt="MIT License" /></a>
-  <img src="https://img.shields.io/badge/Next.js-16-181818?logo=nextdotjs&logoColor=white" alt="Next.js 16" />
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5B7CFA" alt="MIT License" /></a>
+  <img src="https://img.shields.io/badge/Next.js-16-0F1115?logo=nextdotjs&logoColor=white" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-3-06b6d4?logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
 </p>
 
 Folio is a quiet, local-first note and to-do workspace with an AI helper. It is built for focused writing: open a note, think, and keep your tasks beside it. Everything stays in a local `data/` folder on your computer.
 
-## What it does
+Version 2.0 brings an Apple × Obsidian look and the new Leaves mark.
 
-- **Notes** — Markdown notes with a calm reading view and a plain editing view. Headings, lists, quotes, code blocks and inline code all render cleanly.
-- **To-do lists** — dedicated todo notes plus task lists inside any note. Check tasks off, add tasks with Enter and see progress at a glance.
-- **Tags, pinning and sorting** — tag notes, filter by tag, pin important notes and sort by updated, created or title.
-- **Wikilinks and backlinks** — link notes with `[[double brackets]]`. Backlinks appear at the bottom of the note.
-- **Attachments** — paste or drag and drop an image or file into a note. Images sit inline in reading mode, and other files show as a quiet file chip with download and remove. Files are stored in `data/attachments/` next to the workspace file.
-- **Note templates** — Interview Notes, Article Outline, Pitch and Daily Plan. Start one from the command palette or quick capture, and add or edit templates in Settings. There is no template gallery on screen.
-- **Trash and Archive** — Delete moves a note to Trash for 30 days, where you can restore it or delete it forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Reach both from the command palette, the explorer footer or the note menu.
-- **Print and PDF** — print a note or save it as PDF from the note menu or the command palette. One clean paper layout with the Folded F mark and the purple accent.
-- **Backups and restore** — Folio saves a local backup when you first open it each day, and you can run **Back up now** from Settings or the command palette. Backups live in `data/backups/` on your computer and hold notes, tasks, templates, attachments and your look settings. The last 10 are kept. Restore one in **Settings → Backups** or with **Restore a backup…** in the command palette: it asks first, saves a safety backup of your current data, then brings everything back. There is no cloud copy.
-- **Note lock** — lock a note with a local passcode from its right-click menu or the command palette. A locked note shows a clean lock screen and its body stays hidden in the explorer, search, graph, print and AI Buddy until you unlock it for the session. Locked notes are never sent to Gemini. Lock it again with **Lock now**, or remove the lock with the passcode or a local reset if you forget it. The lock hides the note inside Folio only; it does not encrypt the note on disk, and locked text stays readable in `workspace.json` and in backups.
-- **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, lock or unlock a note, back up now, restore a backup, archive, Trash, print, panel toggles and graph view.
-- **Commands and controls list** — open **Settings → Commands and controls** to see every shortcut and command in one quiet, read-only list, grouped by area.
-- **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
-- **Focus mode and typewriter scrolling** — hide the rest of the workspace, and keep the line you type near the middle of the screen.
-- **AI Buddy** — Summarize Current Note, View My Day, or ask a question about your vault. Powered by Google Gemini. The rest of the app works without a key.
-- **Graph view** — see notes and wikilinks as a small force-directed graph. Click a node to open it.
-- **Export** — copy a note as Markdown or export it as a `.md` file from the note menu. Attachment links stay in the Markdown as `attachments/<file>` paths.
-- **Four looks** — Default Dark, Default Light, Glass Dark and Glass Light, with a dark opening animation and gentle motion. Reduced-motion settings are respected.
-- **Loading credit** — the opening screen shows the Folded F animation and, near the bottom, a quiet "A Forma tool" line with the Forma logo in its blue-gem dark variant.
+## Design
+
+Folio 2.0 is built around two ideas: the calm, layered surfaces of Obsidian and the clear materials and spacing of Apple apps. The document is always the brightest, calmest surface.
+
+- **Default** is matte Obsidian: sharp 4px panes, flat tonal layers, hairline borders and no shadows on the workspace. The ribbon, explorer, editor and AI rail sit as separate panes on a quiet canvas.
+- **Glass** is Apple materials around one crisp writing sheet: translucent frosted panes, 14px corners, subtle top highlights and low-spread shadows. Glass Light is bright white glass over pale gray; Glass Dark is deep smoked glass.
+- **Typography** is native. Folio uses the system font stack (`-apple-system`, `SF Pro`, `Segoe UI Variable` and fallbacks) with no web font. It sets optical sizing, kerning and tabular numerals for counts and dates. The page title is 36px, reading text is 17px at a 680px measure, and labels are 11–12px.
+- **One accent.** The interface uses Forma blue only: `#5B7CFA`, with `#93A9FF` for links on dark and `#3653E6` on light. There are no purple gradients, glow effects or sparkle icons. Red is kept for danger and errors only.
+- **Progressive disclosure.** Reading and editing share one restrained control. Text size lives in the note “…” menu and the command palette. Tags stay as quiet chips with hover controls, and the explorer uses one “+” menu, a sort menu and hover/right-click actions.
+- **Calm motion.** Controls use one ease-out curve; panels and overlays fade and rise by 4px. Reduced-motion settings keep short fades only.
+- **Leaves logo.** The mark is three stacked sheets: a dark back sheet, a light-blue middle sheet and an off-white front sheet with a blue folded corner. The app tile is a squircle in ink `#0F1115`.
 
 ## Four looks
 
@@ -44,10 +36,45 @@ Folio has two independent choices in **Settings → Appearance**: **Style** (Def
 | **Default** | ![Folio in Default Dark](docs/screenshots/default-dark.png) | ![Folio in Default Light](docs/screenshots/default-light.png) |
 | **Glass** | ![Folio in Glass Dark](docs/screenshots/glass-dark.png) | ![Folio in Glass Light](docs/screenshots/glass-light.png) |
 
-- **Default** is the matte Folio look: flat surfaces, square corners and quiet borders.
-- **Glass** floats each pane as frosted glass with squircle corners, a pill ribbon and tab bar, circular buttons, soft highlights and shadows. In Dark it is black glass; in Light it is bright white glass over pale gray.
-- Switch in **Settings → Appearance** (gear in the ribbon, or `Ctrl+,`). The choice is saved on this computer and restored before the first paint.
-- The opening screen is always the dark Folded F animation, whatever look is chosen. It ends with the small Forma credit at the bottom.
+- **Default Dark** pairs ink `#0F1115` with matte `#151920` writing panes and off-white text `#F5F6F7`.
+- **Default Light** pairs a quiet `#F5F6F7` canvas with a bright `#FCFCFD` writing pane and ink text `#14171C`.
+- **Glass Dark** floats deep translucent panes over `#090B0F` with `#93A9FF` and `#5B7CFA` highlights.
+- **Glass Light** floats white frosted panes over pale `#E7EAEE` with soft shadows and deep blue `#3653E6` accents.
+- The choice is saved on this computer and restored before the first paint. The opening screen is always ink `#0F1115`, whatever look is chosen.
+
+## More of the app
+
+| Settings | Command palette |
+| --- | --- |
+| ![Folio Settings with Appearance previews](docs/screenshots/settings.png) | ![Folio command palette](docs/screenshots/command-palette.png) |
+| **Quick capture** | **To-do list** |
+| ![Folio quick capture](docs/screenshots/quick-capture.png) | ![Folio to-do list](docs/screenshots/todo-list.png) |
+| **AI Buddy** | **Loading screen** |
+| ![Folio AI Buddy](docs/screenshots/ai-helper.png) | ![Folio loading screen with the Leaves mark and Forma credit](docs/screenshots/loading.png) |
+
+Settings is a two-pane dialog: a short section rail for **Appearance**, **Templates**, **Backups** and **Commands and controls**, and a calm content pane. The look previews in Appearance are drawn from the same tokens as the app.
+
+## Features
+
+- **Notes** — Markdown notes with a calm reading view and a plain editing view. Headings, lists, quotes, code blocks and inline code render with editorial spacing. The title is the hero, followed by one quiet metadata line.
+- **To-do lists** — dedicated todo notes plus task lists inside any note. A 2px blue progress line, 16px rounded-square checkboxes and a tabular count keep progress clear. Check tasks off, add tasks with Enter and clear completed items.
+- **Tags, pinning and sorting** — tag notes, filter by tag, pin important notes and sort by updated, created or title. The explorer has a sort menu and a “+” menu for a new note or todo list.
+- **Wikilinks and backlinks** — link notes with `[[double brackets]]`. Backlinks appear at the bottom of the note.
+- **Attachments** — paste or drag and drop an image or file into a note. Images sit inline in reading mode, and other files show as a quiet file chip with download and remove. Files are stored in `data/attachments/` next to the workspace file.
+- **Note templates** — Interview Notes, Article Outline, Pitch and Daily Plan. Start one from the command palette or quick capture, and add or edit templates in **Settings → Templates**. There is no template gallery on screen.
+- **Trash and Archive** — Delete moves a note to Trash for 30 days, where you can restore it or delete it forever. Archive hides a note from search, the explorer, the graph and AI Buddy without deleting it. Reach both from the command palette, the explorer footer or the note menu.
+- **Print and PDF** — print a note or save it as PDF from the note menu or the command palette. One clean paper layout with the Leaves mark and blue accent.
+- **Backups and restore** — Folio saves a local backup when you first open it each day, and you can run **Back up now** from **Settings → Backups** or the command palette. Backups live in `data/backups/` on your computer and hold notes, tasks, templates, attachments and your look settings. The last 10 are kept. Restore one in **Settings → Backups** or with **Restore a backup…** in the command palette: it asks first, saves a safety backup of your current data, then brings everything back. There is no cloud copy.
+- **Note lock** — lock a note with a local passcode from its right-click menu or the command palette. A locked note shows a clean lock screen and its body stays hidden in the explorer, search, graph, print and AI Buddy until you unlock it for the session. Locked notes are never sent to Gemini. Lock it again with **Lock now**, or remove the lock with the passcode or a local reset if you forget it. The lock hides the note inside Folio only; it does not encrypt the note on disk, and locked text stays readable in `workspace.json` and in backups.
+- **Search and command palette** — search notes and jump to them, or run commands such as new note, new from template, quick capture, focus mode, typewriter scrolling, lock or unlock a note, back up now, restore a backup, archive, Trash, print, panel toggles and graph view. The palette is a 560px floating panel with group labels, right-aligned key caps and a blue selection marker.
+- **Commands and controls list** — open **Settings → Commands and controls** to see every shortcut and command in one quiet, read-only list, grouped by area.
+- **Quick capture** — send a thought to the Inbox without leaving what you are doing. You can also start a note from a template here.
+- **Focus mode and typewriter scrolling** — hide the rest of the workspace, leaving the title and body in a 680px column with 96px of top space. Typewriter scrolling keeps the active line near the middle of the screen.
+- **AI Buddy** — a 304px utility rail with a plain “AI” monogram, quiet action rows and a simple composer. Summarize the current note, view your day, or ask a question about your vault. Powered by Google Gemini; the rest of the app works without a key.
+- **Graph view** — see notes and wikilinks as a small force-directed graph with blue and soft-blue nodes. Click a node to open it.
+- **Export** — copy a note as Markdown or export it as a `.md` file from the note menu. Attachment links stay in the Markdown as `attachments/<file>` paths.
+- **Four looks** — Default Dark, Default Light, Glass Dark and Glass Light, with a restrained ink opening animation. Reduced-motion settings are respected.
+- **Loading credit** — the opening screen shows the Leaves mark and wordmark, a blue progress line, and a quiet “A Forma tool” line with the Forma logo in its blue-gem dark variant.
 
 ## Shortcuts
 
@@ -73,7 +100,7 @@ Use `Cmd` instead of `Ctrl` on macOS. Open **Settings → Commands and controls*
 | Layer | Choice |
 | --- | --- |
 | Framework | Next.js 16 (App Router) + React 19 + TypeScript |
-| Styling | Tailwind CSS with CSS variables for the four looks |
+| Styling | Tailwind CSS with CSS variables and semantic `.f-*` primitives in `app/globals.css` |
 | Graph | `react-force-graph-2d` on a 2D canvas |
 | AI | Google Gemini through `@google/genai` |
 | Storage | Local files: `data/workspace.json`, `data/attachments/`, `data/templates.json` and `data/backups/` |
@@ -123,7 +150,7 @@ Copy the `data/` folder to back up or move the whole vault, notes, attachments, 
 ## Project structure
 
 ```
-app/                  App Router page, global styles and API routes
+app/                  App Router page, icons, global styles and API routes
   api/ai/             AI Buddy route (Gemini)
   api/attachments/    Save, serve and remove note attachments
   api/backups/        Create, list and restore local backups
@@ -134,9 +161,9 @@ data/workspace.json   Saved notes and tasks
 data/attachments/     Local attachments (created on first attach, ignored by Git)
 data/templates.json   Edited templates (created on first change, ignored by Git)
 data/backups/         Local backups (created on first open, ignored by Git)
-docs/screenshots/     Workspace screenshots for the four looks
+docs/screenshots/     Workspace and dialog screenshots for the four looks
 lib/                  Store, backup, lock, Markdown, wikilinks, tags, attachments, templates, vault, export and types
-public/brand/folio/   Logo lockups, app tile exports and the Folio mark
+public/brand/folio/   Leaves mark, lockups, app tile exports, icons and banner
 public/brand/forma/   Forma logo used on the loading screen
 ```
 
@@ -144,7 +171,19 @@ public/brand/forma/   Forma logo used on the loading screen
 
 ## Brand
 
-The brand mark is the Folded F: a white F with a small violet square, set on a dark tile. The lockups, app tile exports and SVG mark live in `public/brand/folio/`. The Forma logo (dark variant with the blue gem) lives in `public/brand/forma/` and appears with "A Forma tool" at the bottom of the loading screen.
+The Folio logo is **Leaves**: three stacked sheets. On dark surfaces the back sheet is `#232A36`, the middle sheet is `#93A9FF`, the front sheet is `#F5F6F7` with a blue `#5B7CFA` folded corner, and a short ink line sits near the top left. On light surfaces the back sheet is `#E2E4E8`, the middle sheet is `#B9C6FF`, the front sheet is ink `#0F1115`, and the folded corner uses deep blue `#3653E6`. The app tile is a superellipse squircle in ink `#0F1115` with the mark centered at 0.78 of the tile.
+
+The core palette is ink `#0F1115`, off-white `#F5F6F7`, light blue `#93A9FF`, blue `#5B7CFA` and deep blue `#3653E6`. These replace the old Folded F mark and violet accent everywhere: app icons, favicon, loading screen, sidebar, empty states, print header, README and docs.
+
+Brand files in `public/brand/folio/`:
+
+- `folio-mark.svg` and `folio-mark-ink.svg` — vector Leaves marks for dark and light surfaces
+- `folio-app-tile-1024.png`, `folio-app-tile-512.png`, `folio-app-tile-256.png`, `folio-app-tile-180.png`, `folio-app-tile-128.png`, `folio-app-tile-64.png`, `folio-app-tile-32.png`, `folio-app-tile-16.png` — squircle app tile exports
+- `folio-icon-ink-1024.png` — transparent ink icon for light backgrounds
+- `folio-loading-mark-1024.png` and `folio-wordmark-dark.png` — assets for the opening lockup
+- `folio-banner-1600x420.png` — README banner export
+
+The Forma logo (dark variant with the blue gem) lives in `public/brand/forma/` and appears with “A Forma tool” at the bottom of the loading screen.
 
 ## Status
 

@@ -3652,45 +3652,24 @@ html.folio-theme-switching *::after {
   align-items: center;
 }
 
-.f-lockup-f {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: f-lockup-f 360ms var(--ease) 60ms both;
+.f-loading-mark {
+  display: block;
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+  user-select: none;
+  animation: f-mark-in 360ms var(--ease) 60ms both;
 }
 
-@keyframes f-lockup-f {
+@keyframes f-mark-in {
   from {
     opacity: 0;
-    transform: translateY(18px) scale(0.95);
+    transform: translateY(14px) scale(0.96);
   }
   to {
     opacity: 1;
     transform: none;
   }
-}
-
-@keyframes f-spark-fly {
-  0% {
-    opacity: 0;
-    transform: translate(96px, 96px) scale(0.55);
-  }
-  14% {
-    opacity: 1;
-  }
-  68% {
-    opacity: 1;
-    transform: translate(0, 0) scale(1.06);
-  }
-  100% {
-    opacity: 1;
-    transform: translate(0, 0) scale(1);
-  }
-}
-
-.f-mark-spark {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: f-spark-fly 440ms var(--ease) 250ms both;
 }
 
 @keyframes f-wordmark-in {
@@ -3705,7 +3684,7 @@ html.folio-theme-switching *::after {
 }
 
 .f-wordmark-in {
-  animation: f-wordmark-in 360ms var(--ease) 560ms both;
+  animation: f-wordmark-in 360ms var(--ease) 420ms both;
 }
 
 @keyframes f-line-draw {
@@ -3746,7 +3725,7 @@ html.folio-theme-switching *::after {
   flex-direction: column;
   align-items: center;
   max-width: 320px;
-  margin-top: 24px;
+  margin-top: 8px;
   text-align: center;
 }
 
@@ -3882,7 +3861,7 @@ html.folio-theme-switching *::after {
   .f-palette,
   .f-toast,
   .f-splash,
-  .f-lockup-f,
+  .f-loading-mark,
   .f-wordmark-in,
   .f-caption-in,
   .f-drawline-track {
@@ -3897,7 +3876,6 @@ html.folio-theme-switching *::after {
     animation: f-quick-fade-out 100ms linear both !important;
   }
 
-  .f-mark-spark,
   .f-drawline-bar {
     animation: f-quick-fade-in 100ms linear both !important;
     transform: none !important;

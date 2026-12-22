@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Folio Leaves mark</title>
+  <rect x="112.64" y="280.37" width="495.21" height="591.05" rx="35.94" fill="#E2E4E8"/>
+  <rect x="196.51" y="196.51" width="495.21" height="591.05" rx="35.94" fill="#B9C6FF"/>
+  <path d="M316.31 112.64 H639.8 L775.58 248.42 V667.75 A35.94 35.94 0 0 1 739.64 703.69 H316.31 A35.94 35.94 0 0 1 280.37 667.75 V148.58 A35.94 35.94 0 0 1 316.31 112.64 Z" fill="#0F1115"/>
+  <rect x="340.28" y="264.4" width="187.7" height="39.94" rx="19.97" fill="#F5F6F7" opacity="0.8"/>
+  <path d="M639.8 112.64 L775.58 248.42 H639.8 Z" fill="#3653E6"/>
+</svg>

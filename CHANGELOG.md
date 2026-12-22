@@ -4,6 +4,37 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — 2026-12-22
+
+A major release: the Apple × Obsidian redesign and the new Leaves logo.
+
+### Added
+
+- Apple × Obsidian visual system: matte Default panes and frosted Glass materials around one crisp writing sheet, with a shared token set in `app/globals.css`.
+- Four looks kept and refined: Default Dark, Default Light, Glass Dark and Glass Light. Default uses sharp 4px panes, flat layers and hairlines; Glass uses translucent panes, 14px corners, subtle highlights and low-spread shadows.
+- Native typography with the system font stack, no web font, a 36px page title, 17px reading text at a 680px measure, 16.5px writing text, tabular numerals and tight heading tracking.
+- Forma blue accent system: `#5B7CFA`, `#93A9FF` on dark and `#3653E6` on light. Violet and purple gradients are removed from the interface, graph, loading screen and print sheet.
+- Two-pane Settings dialog with a 168px section rail (Appearance, Templates, Backups, Commands and controls) and look previews drawn from the same tokens as the app.
+- Progressive disclosure: text size moved to the note “…” menu and command palette, save state shown as a quiet icon, tags with hover removal and a “+ Tag” control, explorer “+” and sort menus, hover note actions, AI monogram and quiet action rows, and close buttons on active tabs.
+- Leaves brand mark replacing the Folded F everywhere: new vector marks, app tile exports, favicon, Apple icon, loading screen, sidebar, empty state, print header, README banner and docs images.
+- New screenshots for all four looks, Settings, command palette, quick capture, to-do list, AI Buddy and the loading screen.
+- Release `v2.0.0` and updated README and CHANGELOG.
+
+### Changed
+
+- Note title now leaves room for descenders such as “y” and “g” on Windows display metrics.
+- Print stylesheet now uses blue accents and the Leaves mark.
+- Loading screen keeps its layout, wordmark, blue progress line, “A Forma tool” credit and reduced-motion behavior with the new Leaves assets.
+- README rewritten for the new design, the four looks, native typography, Settings, the Leaves mark and the updated brand folder layout.
+- `package.json` and `package-lock.json` are version 2.0.0.
+
+### Removed
+
+- Folded F logo lockups and the old purple-era brand assets.
+- Purple gradients, sparkle icons and the old Glass card and pill styling.
+
+[2.0.0]: https://github.com/ethanhuangai/folio/releases/tag/v2.0.0
+
 ## [1.3.0] — 2026-12-20
 
 A quiet feature release: local backups and restore, a passcode note lock, and a small Forma credit on the loading screen.
