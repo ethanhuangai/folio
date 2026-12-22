@@ -236,6 +236,13 @@ button:disabled {
   cursor: default;
 }
 
+/* Folio wordmark only. UI text keeps the native system font stack. */
+.f-wordmark {
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
 ::selection {
   background: var(--tone-selection, rgba(91, 124, 250, 0.32));
   color: var(--text);
@@ -981,12 +988,13 @@ html[data-style="glass"] .f-tab-accent {
 .f-explorer-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   color: var(--text);
-  font-family: var(--font-display);
-  font-size: 13.5px;
-  font-weight: 620;
-  letter-spacing: -0.02em;
+  font-family: var(--font-wordmark);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
 }
 
 .f-explorer-brand img {
@@ -3687,6 +3695,18 @@ html.folio-theme-switching *::after {
   animation: f-wordmark-in 360ms var(--ease) 420ms both;
 }
 
+.f-splash-wordmark {
+  display: block;
+  color: #f4f5f7;
+  font-family: var(--font-wordmark);
+  font-size: 68px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  user-select: none;
+}
+
 @keyframes f-line-draw {
   from {
     transform: scaleX(0);
@@ -3970,11 +3990,11 @@ html.folio-theme-switching *::after {
   }
 
   .folio-print-brand {
-    font-size: 10pt;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: #14171c;
+    font-family: var(--font-wordmark);
+    font-size: 14pt;
+    font-weight: 700;
+    letter-spacing: -0.04em;
   }
 
   .folio-print-header-right {
@@ -4213,5 +4233,11 @@ html.folio-theme-switching *::after {
     border-top: 1px solid #e4e4e7;
     color: #8a929e;
     font-size: 8.5pt;
+  }
+
+  .folio-print-footer .f-wordmark {
+    color: #646d7a;
+    font-size: 10.5pt;
+    letter-spacing: -0.04em;
   }
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import "./design-refresh.css";
+import { folioWordmark } from "./fonts";
 
 export const metadata: Metadata = {
   title: "Folio",
@@ -16,7 +17,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={folioWordmark.variable} suppressHydrationWarning>
       <body className="h-full font-sans antialiased">
         {children}
         {/* Runs before hydration so the saved style, mode and tone paint from the first frame.

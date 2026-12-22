@@ -35,7 +35,7 @@ export default function PrintSheet({ note, notes }: Props) {
         <header className="folio-print-header">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/folio/folio-mark.svg" alt="" width={26} height={26} />
-          <span className="folio-print-brand">Folio</span>
+          <span className="folio-print-brand f-wordmark">Folio</span>
           <span className="folio-print-header-right">
             {note.type === "todo" ? "Todo list" : "Note"}
           </span>
@@ -88,7 +88,7 @@ export default function PrintSheet({ note, notes }: Props) {
 
         <footer className="folio-print-footer">
           <span>{title}</span>
-          <span>Folio</span>
+          <span className="f-wordmark">Folio</span>
         </footer>
       </div>
     </div>

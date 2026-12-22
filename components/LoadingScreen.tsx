@@ -7,12 +7,11 @@ type Props = {
 };
 
 /*
- * The loading lockup uses the Leaves loading mark export plus the wordmark
- * crop from the brand banner, so the final frame matches the brand asset.
+ * The loading lockup uses the Leaves loading mark export plus the Folio
+ * wordmark set in the bundled Schibsted Grotesk Bold font.
  * The mark image has an ink canvas, which blends into the ink splash.
  */
 const MARK_PX = 112;
-const WORDMARK_PX = { w: 136, h: 86 };
 
 export default function LoadingScreen({ state, error, onRetry }: Props) {
   const failed = state === "error";
@@ -36,15 +35,12 @@ export default function LoadingScreen({ state, error, onRetry }: Props) {
             draggable={false}
             className={failed ? "block select-none" : "f-loading-mark select-none"}
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/brand/folio/folio-wordmark-dark.png"
-            alt=""
-            width={WORDMARK_PX.w}
-            height={WORDMARK_PX.h}
-            draggable={false}
-            className={failed ? "block select-none" : "f-wordmark-in block select-none"}
-          />
+          <span
+            aria-hidden="true"
+            className={failed ? "f-splash-wordmark" : "f-wordmark-in f-splash-wordmark"}
+          >
+            Folio
+          </span>
         </div>
 
         {failed ? (

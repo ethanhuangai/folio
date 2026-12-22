@@ -271,7 +271,7 @@ export default function Explorer({
             height={18}
             draggable={false}
           />
-          <span>Folio</span>
+          <span className="f-wordmark">Folio</span>
         </div>
 
         <div className="f-explorer-tools">
