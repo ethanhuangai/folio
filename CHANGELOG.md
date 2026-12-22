@@ -4,6 +4,29 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.1.0] — 2026-12-22
+
+A focused release: refreshed Default and Glass looks, five Tone palettes, the new wordmark font and the end of day review.
+
+### Added
+
+- Tone setting in **Settings → Appearance** with five accent palettes: Default (Forma blue), Green, Amber, Rose and Neutral. One tone at a time recolors checkboxes, focus rings, selection, selected rows, primary buttons, links, the progress bar, the caret, AI helper accents and graph note nodes. Saved locally as `folio.tone.v1` and included in backups.
+- End of day review: `Ctrl+Shift+E` (`Cmd+Shift+E` on macOS) opens a quiet Today card with notes edited today, newest first, and tasks changed today. Tick a task done from the card or move it to tomorrow. `Esc` or **Done** closes it. Listed in the command palette and in **Settings → Commands and controls**.
+- Local task log at `data/review-log.json` records task changes (done, reopened, moved to tomorrow) with timestamps. A switch in **Settings → Appearance** turns the log on or off. The file is local, never synced and safe to delete.
+- Plain `@YYYY-MM-DD` due marker at the end of a task line with a quiet label in task rows. Moving a task to tomorrow sets or replaces the marker.
+- New wordmark font: **Schibsted Grotesk Bold** (variable TTF, weight 700, tracking `-0.04em`, SIL Open Font License 1.1), bundled locally with `next/font/local`. It is used only for the Folio wordmark in the loading screen, explorer brand, end of day review, print sheet, README banner, social preview and wordmark export. No Google Fonts request.
+- Fresh 1440×900 screenshots for all four looks, a Green tone example, the end of day review, Settings, command palette, quick capture, to-do list, AI Buddy and the loading screen.
+- Release `v2.1.0` and updated README and CHANGELOG.
+
+### Changed
+
+- Refreshed Default and Glass looks: rounder panels, equal-height Settings cards, a top pill Settings navigation and a hover-hidden explorer footer.
+- README updated for the Tone setting, refreshed looks, bundled wordmark font, end of day review, local task log and due marker.
+- README banner, social preview and `folio-wordmark-dark.png` redrawn with the Schibsted Grotesk Bold wordmark while keeping the Leaves mark, layout and palette.
+- `package.json` and `package-lock.json` are version 2.1.0.
+
+[2.1.0]: https://github.com/ethanhuangai/folio/releases/tag/v2.1.0
+
 ## [2.0.0] — 2026-12-22
 
 A major release: the Apple × Obsidian redesign and the new Leaves logo.

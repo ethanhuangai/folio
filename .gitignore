@@ -32,6 +32,7 @@ coverage/
 /data/attachments/
 /data/templates.json
 /data/backups/
+/data/review-log.json
 
 # Test screenshots
 .shots/
