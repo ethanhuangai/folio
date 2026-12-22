@@ -109,18 +109,22 @@ export default function GraphCanvas({
 
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [modeKey, setModeKey] = useState<"dark" | "light">("dark");
+  const [palette, setPalette] = useState<CanvasPalette>(PALETTES.dark);
 
-  // Repaint the graph when the mode changes between dark and light.
+  // Repaint the graph when the mode or the accent tone changes.
   useEffect(() => {
     const root = document.documentElement;
-    const sync = () => setModeKey(root.dataset.mode === "light" ? "light" : "dark");
+    const sync = () => {
+      const nextMode = root.dataset.mode === "light" ? "light" : "dark";
+      const accent = getComputedStyle(root).getPropertyValue("--tone-strong").trim();
+      setModeKey(nextMode);
+      setPalette({ ...PALETTES[nextMode], note: accent || PALETTES[nextMode].note });
+    };
     sync();
     const observer = new MutationObserver(sync);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-mode"] });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-mode", "data-tone"] });
     return () => observer.disconnect();
   }, []);
-
-  const palette = PALETTES[modeKey];
 
   useEffect(() => {
     const element = containerRef.current;
@@ -223,7 +227,7 @@ export default function GraphCanvas({
     >
       {size.width > 0 && size.height > 0 ? (
         <ForceGraph
-          key={modeKey}
+          key={`${modeKey}-${palette.note}`}
           ref={graphRef}
           graphData={graphData}
           width={size.width}

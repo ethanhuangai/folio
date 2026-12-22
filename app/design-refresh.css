@@ -29,13 +29,22 @@
   --hover: rgba(255, 255, 255, 0.055);
   --active: rgba(255, 255, 255, 0.095);
 
-  --accent: #5b7cfa;
-  --accent-text: #93a9ff;
-  --accent-fill: #93a9ff;
-  --accent-fill-hover: #a8b9ff;
-  --on-accent: #0f1115;
-  --accent-wash: rgba(91, 124, 250, 0.14);
-  --accent-line: rgba(91, 124, 250, 0.45);
+  /* Tone: the active accent family. Default is the Forma blue used today. */
+  --tone: #5b7cfa;
+  --tone-strong: #93a9ff;
+  --tone-fill: #93a9ff;
+  --tone-fill-hover: #a8b9ff;
+  --tone-on: #0f1115;
+  --tone-soft: rgba(91, 124, 250, 0.14);
+  --tone-line: rgba(91, 124, 250, 0.45);
+  --tone-selection: rgba(91, 124, 250, 0.32);
+  --accent: var(--tone);
+  --accent-text: var(--tone-strong);
+  --accent-fill: var(--tone-fill);
+  --accent-fill-hover: var(--tone-fill-hover);
+  --on-accent: var(--tone-on);
+  --accent-wash: var(--tone-soft);
+  --accent-line: var(--tone-line);
 
   --panel-shadow: none;
   --panel-highlight: transparent;
@@ -69,12 +78,13 @@ html[data-mode="light"] {
   --hover: rgba(15, 17, 21, 0.045);
   --active: rgba(15, 17, 21, 0.08);
 
-  --accent-text: #3653e6;
-  --accent-fill: #3653e6;
-  --accent-fill-hover: #2c46cb;
-  --on-accent: #ffffff;
-  --accent-wash: rgba(54, 83, 230, 0.095);
-  --accent-line: rgba(54, 83, 230, 0.45);
+  --tone-strong: #3653e6;
+  --tone-fill: #3653e6;
+  --tone-fill-hover: #2c46cb;
+  --tone-on: #ffffff;
+  --tone-soft: rgba(54, 83, 230, 0.095);
+  --tone-line: rgba(54, 83, 230, 0.45);
+  --tone-selection: rgba(54, 83, 230, 0.18);
 
   --panel-shadow: none;
   --panel-highlight: transparent;
@@ -107,7 +117,7 @@ html[data-style="glass"] {
   --line-strong: rgba(255, 255, 255, 0.18);
   --hover: rgba(255, 255, 255, 0.07);
   --active: rgba(255, 255, 255, 0.115);
-  --accent-wash: rgba(91, 124, 250, 0.18);
+  --tone-soft: rgba(91, 124, 250, 0.18);
 
   --glass-fill: rgba(17, 22, 34, 0.54);
   --glass-dialog-fill: rgba(15, 20, 31, 0.8);
@@ -149,11 +159,11 @@ html[data-style="glass"][data-mode="light"] {
   --line-strong: rgba(15, 23, 42, 0.19);
   --hover: rgba(15, 23, 42, 0.05);
   --active: rgba(15, 23, 42, 0.085);
-  --accent-text: #2f4bdc;
-  --accent-fill: #3653e6;
-  --accent-fill-hover: #2b46cf;
-  --on-accent: #ffffff;
-  --accent-wash: rgba(54, 83, 230, 0.1);
+  --tone-strong: #2f4bdc;
+  --tone-fill: #3653e6;
+  --tone-fill-hover: #2b46cf;
+  --tone-on: #ffffff;
+  --tone-soft: rgba(54, 83, 230, 0.1);
 
   --glass-fill: rgba(255, 255, 255, 0.46);
   --glass-dialog-fill: rgba(251, 253, 255, 0.8);
@@ -169,6 +179,112 @@ html[data-style="glass"][data-mode="light"] {
   --glass-blur: blur(26px) saturate(175%);
   --glass-blur-thick: blur(30px) saturate(180%);
   --glass-border: rgba(255, 255, 255, 0.75);
+}
+
+/* ---------------------------------------------------------------------------
+   Tone palettes
+   Default uses the blue values in the blocks above. Dark values come first;
+   light overrides use higher specificity. Tuned for text, fills and focus rings.
+   --------------------------------------------------------------------------- */
+
+html[data-tone="green"] {
+  --tone: #58a889;
+  --tone-strong: #96cfb5;
+  --tone-fill: #8fc9ae;
+  --tone-fill-hover: #a7d9c2;
+  --tone-on: #08130f;
+  --tone-soft: rgba(88, 168, 137, 0.16);
+  --tone-line: rgba(150, 207, 181, 0.45);
+  --tone-selection: rgba(88, 168, 137, 0.32);
+}
+
+html[data-tone="amber"] {
+  --tone: #c9964e;
+  --tone-strong: #e7c086;
+  --tone-fill: #e7c086;
+  --tone-fill-hover: #f0cf9e;
+  --tone-on: #1a1205;
+  --tone-soft: rgba(201, 150, 78, 0.17);
+  --tone-line: rgba(231, 192, 134, 0.45);
+  --tone-selection: rgba(201, 150, 78, 0.30);
+}
+
+html[data-tone="rose"] {
+  --tone: #cc7f76;
+  --tone-strong: #e6a29a;
+  --tone-fill: #e6a29a;
+  --tone-fill-hover: #eeb5ae;
+  --tone-on: #1c0b09;
+  --tone-soft: rgba(204, 127, 118, 0.16);
+  --tone-line: rgba(230, 162, 154, 0.45);
+  --tone-selection: rgba(204, 127, 118, 0.30);
+}
+
+html[data-tone="neutral"] {
+  --tone: #8e97a4;
+  --tone-strong: #c9ced6;
+  --tone-fill: #c9ced6;
+  --tone-fill-hover: #dce0e6;
+  --tone-on: #0e1014;
+  --tone-soft: rgba(142, 151, 164, 0.15);
+  --tone-line: rgba(201, 206, 214, 0.4);
+  --tone-selection: rgba(142, 151, 164, 0.30);
+}
+
+html[data-mode="light"][data-tone="green"] {
+  --tone: #2f7d62;
+  --tone-strong: #215d47;
+  --tone-fill: #2f7d62;
+  --tone-fill-hover: #256650;
+  --tone-on: #ffffff;
+  --tone-soft: rgba(47, 125, 98, 0.10);
+  --tone-line: rgba(47, 125, 98, 0.42);
+  --tone-selection: rgba(47, 125, 98, 0.20);
+}
+
+html[data-mode="light"][data-tone="amber"] {
+  --tone: #9a6212;
+  --tone-strong: #7c4e0d;
+  --tone-fill: #9a6212;
+  --tone-fill-hover: #83520e;
+  --tone-on: #ffffff;
+  --tone-soft: rgba(154, 98, 18, 0.10);
+  --tone-line: rgba(154, 98, 18, 0.42);
+  --tone-selection: rgba(154, 98, 18, 0.20);
+}
+
+html[data-mode="light"][data-tone="rose"] {
+  --tone: #a34b44;
+  --tone-strong: #873933;
+  --tone-fill: #a34b44;
+  --tone-fill-hover: #8c3d37;
+  --tone-on: #ffffff;
+  --tone-soft: rgba(163, 75, 68, 0.10);
+  --tone-line: rgba(163, 75, 68, 0.42);
+  --tone-selection: rgba(163, 75, 68, 0.20);
+}
+
+html[data-mode="light"][data-tone="neutral"] {
+  --tone: #4d5664;
+  --tone-strong: #3e4754;
+  --tone-fill: #4d5664;
+  --tone-fill-hover: #404855;
+  --tone-on: #ffffff;
+  --tone-soft: rgba(77, 86, 100, 0.09);
+  --tone-line: rgba(77, 86, 100, 0.40);
+  --tone-selection: rgba(77, 86, 100, 0.18);
+}
+
+/* Keep the legacy --accent-* names pointed at the active tone in every look.
+   This selector outranks the old light/glass accent blocks in globals.css. */
+html[data-style][data-mode][data-tone] {
+  --accent: var(--tone);
+  --accent-text: var(--tone-strong);
+  --accent-fill: var(--tone-fill);
+  --accent-fill-hover: var(--tone-fill-hover);
+  --on-accent: var(--tone-on);
+  --accent-wash: var(--tone-soft);
+  --accent-line: var(--tone-line);
 }
 
 /* ---------------------------------------------------------------------------
@@ -319,7 +435,7 @@ html[data-style="glass"] .f-ribbon {
   width: 54px;
   margin-right: 10px;
   padding: 12px 0 10px;
-  border-radius: 14px;
+  border-radius: 16px;
 }
 
 html[data-style="glass"] .f-ribbon-brand {
@@ -358,7 +474,7 @@ html[data-style="glass"] .f-explorer,
 html[data-style="glass"] .f-tabbar,
 html[data-style="glass"] .f-ai {
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 16px;
   background:
     linear-gradient(var(--glass-fill), var(--glass-fill)) padding-box,
     linear-gradient(135deg, var(--glass-rim-strong) 0%, var(--glass-rim-mid) 40%, var(--glass-rim-dim) 100%) border-box;
@@ -432,9 +548,10 @@ html[data-style="glass"] .f-overlay {
   color: var(--text);
 }
 
-.f-ribbon-btn[aria-pressed="true"] {
-  background: var(--active);
-  color: var(--text);
+.f-ribbon-btn[aria-pressed="true"],
+.f-ribbon-btn[aria-pressed="true"]:hover {
+  background: var(--accent-wash);
+  color: var(--accent-text);
 }
 
 .f-ribbon-btn[aria-pressed="true"]::before {
@@ -475,7 +592,7 @@ html[data-style="glass"] .f-overlay {
   background: transparent;
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset 0 -1px 0 var(--line-strong);
+  box-shadow: inset 0 -2px 0 var(--tone);
 }
 
 .f-tab-accent {
@@ -522,7 +639,8 @@ html[data-style="glass"] .f-tab[aria-selected="true"] {
   background: var(--raised);
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset 0 1px 0 var(--panel-highlight), 0 2px 6px rgba(0, 0, 0, 0.16);
+  box-shadow: inset 0 1px 0 var(--panel-highlight), inset 0 -2px 0 var(--tone),
+    0 2px 6px rgba(0, 0, 0, 0.16);
 }
 
 .f-explorer-head {
@@ -611,8 +729,12 @@ html[data-style="glass"] .f-tab[aria-selected="true"] {
 }
 
 .f-tag-filter[aria-pressed="true"] {
-  background: var(--active);
+  background: var(--accent-wash);
   color: var(--text);
+}
+
+.f-tag-filter[aria-pressed="true"] .f-hash {
+  color: var(--accent-text);
 }
 
 .f-tag-filter .f-hash {
@@ -641,15 +763,19 @@ html[data-style="glass"] .f-tab[aria-selected="true"] {
 }
 
 .f-note-row[aria-current="page"] {
-  background: var(--active);
+  background: var(--accent-wash);
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--line-strong);
+  box-shadow: inset 2px 0 0 var(--tone);
 }
 
 .f-note-row-icon,
 .f-note-row[aria-current="page"] .f-note-row-icon {
   color: var(--text-3);
+}
+
+.f-note-row[aria-current="page"] .f-note-row-icon {
+  color: var(--accent-text);
 }
 
 .f-row-more {
@@ -680,6 +806,15 @@ html[data-style="glass"] .f-tab[aria-selected="true"] {
   border-top: 1px solid var(--line);
   background: transparent;
   color: var(--text-3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--t-hover) var(--ease);
+}
+
+.f-explorer:hover .f-explorer-foot,
+.f-explorer:focus-within .f-explorer-foot {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .f-sort-check {
@@ -692,7 +827,7 @@ html[data-style="glass"] .f-tab[aria-selected="true"] {
 
 html[data-style="default"] .f-editor {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--editor-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -706,7 +841,7 @@ html[data-style="default"][data-mode="light"] .f-editor {
 
 html[data-style="glass"] .f-editor {
   border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--editor-bg);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -766,9 +901,9 @@ html[data-style="glass"][data-mode="light"] .f-editor {
 
 .f-seg-btn[aria-pressed="true"] {
   background: transparent;
-  color: var(--text);
+  color: var(--accent-text);
   font-weight: 600;
-  box-shadow: inset 0 -1px 0 var(--line-strong);
+  box-shadow: inset 0 -1px 0 var(--tone);
 }
 
 .f-title {
@@ -919,16 +1054,16 @@ html[data-style="glass"][data-mode="light"] .f-editor {
 
 .f-link,
 .f-wikilink {
-  color: var(--text);
+  color: var(--accent-text);
   text-decoration: underline;
-  text-decoration-color: var(--line-strong);
+  text-decoration-color: var(--accent-line);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
 
 .f-link:hover,
 .f-wikilink:hover {
-  text-decoration-color: var(--text-2);
+  text-decoration-color: var(--accent-text);
 }
 
 .f-list {
@@ -950,15 +1085,15 @@ html[data-style="glass"][data-mode="light"] .f-editor {
 }
 
 .f-check[aria-checked="true"] {
-  border-color: var(--text-2);
-  background: var(--text-2);
-  color: var(--canvas);
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
   box-shadow: none;
 }
 
 .f-check[aria-checked="true"]:hover {
-  border-color: var(--text);
-  background: var(--text);
+  border-color: var(--accent-fill-hover);
+  background: var(--accent-fill-hover);
 }
 
 .f-doc-section {
@@ -976,7 +1111,7 @@ html[data-style="glass"][data-mode="light"] .f-editor {
 }
 
 .f-progress-fill {
-  background: var(--text-2);
+  background: var(--tone);
 }
 
 .f-task-row {
@@ -1193,6 +1328,178 @@ html[data-style="glass"][data-mode="light"] .f-editor {
   letter-spacing: -0.01em;
 }
 
+.f-settings {
+  max-width: 760px;
+  height: min(760px, 88vh);
+}
+
+.f-settings-panel .f-tone-fieldset {
+  margin-top: 18px;
+}
+
+.f-tone-fieldset .f-settings-label {
+  margin-bottom: 8px;
+}
+
+.f-tone-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.f-tone-option {
+  display: flex;
+  cursor: default;
+}
+
+.f-tone-card {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.f-tone-option:hover .f-tone-card {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.f-tone-card[data-selected="true"] {
+  border-color: var(--accent-line);
+  background: var(--accent-wash);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.f-tone-option input:focus-visible + .f-tone-card {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.f-tone-dot {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(0, 0, 0, 0.14);
+}
+
+.f-tone-card[data-selected="true"] .f-tone-dot {
+  outline: 2px solid var(--tone);
+  outline-offset: 2px;
+}
+
+.f-tone-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.f-tone-check {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--accent-text);
+}
+
+.f-settings-body {
+  flex-direction: column;
+}
+
+.f-settings-nav {
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 4px;
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  border-right: 0;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.f-settings-nav > div[role="tablist"] {
+  flex-direction: row;
+  gap: 2px;
+}
+
+.f-settings-nav-spacer {
+  flex: 1 1 auto;
+}
+
+.f-settings-nav-sep {
+  display: none;
+}
+
+.f-settings-tab {
+  width: auto;
+  height: 30px;
+  padding: 0 12px;
+  gap: 7px;
+  border-radius: 999px;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.f-settings-tab svg {
+  width: 14px;
+  height: 14px;
+}
+
+.f-settings-tab:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.f-settings-tab[aria-selected="true"],
+.f-settings-tab[aria-selected="true"]:hover {
+  background: var(--text);
+  color: var(--editor-bg);
+  font-weight: 600;
+}
+
+.f-settings-tab[aria-selected="true"] svg {
+  color: inherit;
+}
+
+.f-settings-nav-link {
+  width: auto;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 10px;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.f-settings-nav-link > span {
+  align-items: center;
+  gap: 6px;
+}
+
+.f-settings-nav-link svg {
+  margin-top: 0;
+}
+
+.f-settings-panel {
+  padding: 26px 30px 28px;
+}
+
 .f-pane-title {
   font-size: 20px;
   font-weight: 600;
@@ -1206,21 +1513,6 @@ html[data-style="glass"][data-mode="light"] .f-editor {
   font-size: 13px;
   font-weight: 400;
   line-height: 20px;
-}
-
-.f-settings-tab {
-  font-size: 13px;
-  font-weight: 400;
-}
-
-.f-settings-tab[aria-selected="true"] {
-  background: var(--active);
-  font-weight: 600;
-}
-
-.f-settings-nav-link {
-  font-size: 12.5px;
-  font-weight: 400;
 }
 
 .f-settings-panel fieldset {
@@ -1237,15 +1529,32 @@ html[data-style="glass"][data-mode="light"] .f-editor {
   text-transform: none;
 }
 
+.f-look-option {
+  display: flex;
+  height: 100%;
+}
+
 .f-look-card {
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
   background: transparent;
+  transition: background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+
+.f-look-preview {
+  flex-shrink: 0;
 }
 
 .f-look-option:hover .f-look-card {
   background: var(--hover);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
 }
 
 .f-look-card[data-selected="true"] {
@@ -1484,7 +1793,7 @@ html[data-style="glass"][data-mode="light"] .f-editor {
     display: none;
   }
   .f-settings-nav {
-    width: 148px;
+    width: 100%;
   }
   .f-settings-panel {
     padding: 24px 22px 28px;
@@ -1524,7 +1833,14 @@ html[data-style="glass"][data-mode="light"] .f-editor {
     padding-top: 36px;
   }
   .f-settings-nav {
+    display: flex;
+    padding: 0 12px;
+  }
+  .f-settings-nav-link {
     display: none;
+  }
+  .f-settings-panel {
+    padding: 22px 18px 28px;
   }
   .f-look-grid {
     grid-template-columns: 1fr;

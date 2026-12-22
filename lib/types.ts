@@ -61,3 +61,5 @@ export type SortMode = "updated" | "created" | "title";
 export type FolioStyle = "default" | "glass";
 
 export type FolioMode = "dark" | "light";
+
+export type FolioTone = "default" | "green" | "amber" | "rose" | "neutral";

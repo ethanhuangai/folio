@@ -5,7 +5,7 @@ import { copyText, downloadMarkdown, noteToMarkdown } from "@/lib/export";
 import { findNoteByTitle } from "@/lib/links";
 import { createLock, verifyPasscode } from "@/lib/lock";
 import { DEFAULT_TEMPLATES, type NoteTemplate } from "@/lib/templates";
-import type { FolioMode, FolioStyle, Note, SaveState, Task } from "@/lib/types";
+import type { FolioMode, FolioStyle, FolioTone, Note, SaveState, Task } from "@/lib/types";
 import { isActive, isArchived, isTrashed } from "@/lib/vault";
 import AIBuddy from "./AIBuddy";
 import Editor, { DOC_SIZES } from "./Editor";
@@ -36,9 +36,10 @@ const TYPEWRITER_KEY = "folio.typewriter.v1";
 const SAVE_NOTICE = "A change did not save. Check that data/workspace.json is writable.";
 const STYLE_KEY = "folio.style.v1";
 const MODE_KEY = "folio.mode.v1";
+const TONE_KEY = "folio.tone.v1";
 const LEGACY_THEME_KEY = "folio.theme.v1";
 
-type Appearance = { style: FolioStyle; mode: FolioMode };
+type Appearance = { style: FolioStyle; mode: FolioMode; tone: FolioTone };
 
 // New keys win. Old single values map: dark -> Default + Dark,
 // glass -> Glass + Dark, light -> Default + Light.
@@ -46,24 +47,29 @@ function readAppearance(): Appearance {
   try {
     const savedStyle = window.localStorage.getItem(STYLE_KEY);
     const savedMode = window.localStorage.getItem(MODE_KEY);
+    const savedTone = window.localStorage.getItem(TONE_KEY);
     const legacy = window.localStorage.getItem(LEGACY_THEME_KEY);
     let style: FolioStyle = "default";
     let mode: FolioMode = "dark";
+    let tone: FolioTone = "default";
     if (savedStyle === "glass" || savedStyle === "default") style = savedStyle;
     if (savedMode === "light" || savedMode === "dark") mode = savedMode;
+    if (savedTone === "green" || savedTone === "amber" || savedTone === "rose" || savedTone === "neutral") {
+      tone = savedTone;
+    }
     if (savedStyle === null && savedMode === null) {
       if (legacy === "glass") style = "glass";
       else if (legacy === "light") mode = "light";
     }
-    return { style, mode };
+    return { style, mode, tone };
   } catch {
-    return { style: "default", mode: "dark" };
+    return { style: "default", mode: "dark", tone: "default" };
   }
 }
 /** Browser settings saved inside a backup so they can come back on restore. */
 function readSavedSettings(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const keys = [STYLE_KEY, MODE_KEY, TYPE_KEY, TYPEWRITER_KEY, "folio.sort.v1"];
+  const keys = [STYLE_KEY, MODE_KEY, TONE_KEY, TYPE_KEY, TYPEWRITER_KEY, "folio.sort.v1"];
   const out: Record<string, string> = {};
   try {
     for (const key of keys) {
@@ -129,6 +135,9 @@ export default function AppShell() {
   );
   const [themeMode, setThemeMode] = useState<FolioMode>(() =>
     typeof window === "undefined" ? "dark" : readAppearance().mode,
+  );
+  const [tone, setTone] = useState<FolioTone>(() =>
+    typeof window === "undefined" ? "default" : readAppearance().tone,
   );
   const [focusMode, setFocusMode] = useState(false);
   const [mode, setMode] = useState<"reading" | "editing">("reading");
@@ -264,19 +273,21 @@ export default function AppShell() {
     }
   }, []);
 
-  // Keep the chosen style and mode on <html> so every surface follows them.
+  // Keep the chosen style, mode and tone on <html> so every surface follows them.
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.style = style;
     root.dataset.mode = themeMode;
+    root.dataset.tone = tone;
     try {
       window.localStorage.setItem(STYLE_KEY, style);
       window.localStorage.setItem(MODE_KEY, themeMode);
+      window.localStorage.setItem(TONE_KEY, tone);
       window.localStorage.removeItem(LEGACY_THEME_KEY);
     } catch {
       // The look still applies for this session.
     }
-  }, [style, themeMode]);
+  }, [style, themeMode, tone]);
 
   useEffect(
     () => () => {
@@ -767,29 +778,35 @@ export default function AppShell() {
   }, [flushNote]);
 
   const changeAppearance = useCallback(
-    (next: { style?: FolioStyle; mode?: FolioMode }) => {
+    (next: { style?: FolioStyle; mode?: FolioMode; tone?: FolioTone }) => {
       const nextStyle = next.style ?? style;
       const nextMode = next.mode ?? themeMode;
-      if (nextStyle === style && nextMode === themeMode) return;
+      const nextTone = next.tone ?? tone;
+      if (nextStyle === style && nextMode === themeMode && nextTone === tone) return;
       const root = document.documentElement;
-      root.classList.add("folio-theme-switching");
-      if (themeTimer.current) clearTimeout(themeTimer.current);
-      themeTimer.current = setTimeout(() => {
-        root.classList.remove("folio-theme-switching");
-      }, 280);
+      if (nextStyle !== style || nextMode !== themeMode) {
+        root.classList.add("folio-theme-switching");
+        if (themeTimer.current) clearTimeout(themeTimer.current);
+        themeTimer.current = setTimeout(() => {
+          root.classList.remove("folio-theme-switching");
+        }, 280);
+      }
       root.dataset.style = nextStyle;
       root.dataset.mode = nextMode;
+      root.dataset.tone = nextTone;
       try {
         window.localStorage.setItem(STYLE_KEY, nextStyle);
         window.localStorage.setItem(MODE_KEY, nextMode);
+        window.localStorage.setItem(TONE_KEY, nextTone);
         window.localStorage.removeItem(LEGACY_THEME_KEY);
       } catch {
         // The look still applies for this session.
       }
       setStyle(nextStyle);
       setThemeMode(nextMode);
+      setTone(nextTone);
     },
-    [style, themeMode],
+    [style, themeMode, tone],
   );
 
   const changeDocSize = useCallback((next: number) => {
@@ -867,7 +884,17 @@ export default function AppShell() {
           restored[MODE_KEY] === "light" || restored[MODE_KEY] === "dark"
             ? (restored[MODE_KEY] as FolioMode)
             : undefined;
-        if (nextStyle || nextMode) changeAppearance({ style: nextStyle, mode: nextMode });
+        const nextTone =
+          restored[TONE_KEY] === "green" ||
+          restored[TONE_KEY] === "amber" ||
+          restored[TONE_KEY] === "rose" ||
+          restored[TONE_KEY] === "neutral" ||
+          restored[TONE_KEY] === "default"
+            ? (restored[TONE_KEY] as FolioTone)
+            : undefined;
+        if (nextStyle || nextMode || nextTone) {
+          changeAppearance({ style: nextStyle, mode: nextMode, tone: nextTone });
+        }
         const storedSize = Number(restored[TYPE_KEY]);
         if (Number.isFinite(storedSize) && restored[TYPE_KEY]) changeDocSize(storedSize);
         if (restored[TYPEWRITER_KEY] === "1" || restored[TYPEWRITER_KEY] === "0") {
@@ -1526,11 +1553,13 @@ export default function AppShell() {
           closing={!settingsOpen}
           style={style}
           mode={themeMode}
+          tone={tone}
           templates={templates}
           focusSection={settingsSection}
           settingsSnapshot={readSavedSettings()}
           onStyle={(next) => changeAppearance({ style: next })}
           onMode={(next) => changeAppearance({ mode: next })}
+          onTone={(next) => changeAppearance({ tone: next })}
           onTemplatesChange={changeTemplates}
           onNotice={showToast}
           onRestored={(settings) => void handleRestored(settings)}

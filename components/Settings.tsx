@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { NoteTemplate } from "@/lib/templates";
-import type { FolioMode, FolioStyle, NoteType } from "@/lib/types";
+import type { FolioMode, FolioStyle, FolioTone, NoteType } from "@/lib/types";
 import {
   CheckIcon,
   ChecklistIcon,
@@ -20,11 +20,13 @@ type Props = {
   closing?: boolean;
   style: FolioStyle;
   mode: FolioMode;
+  tone: FolioTone;
   templates: NoteTemplate[];
   focusSection?: "backups" | null;
   settingsSnapshot: Record<string, string>;
   onStyle: (style: FolioStyle) => void;
   onMode: (mode: FolioMode) => void;
+  onTone: (tone: FolioTone) => void;
   onTemplatesChange: (templates: NoteTemplate[]) => void;
   onNotice: (message: string) => void;
   onRestored: (settings: Record<string, string> | null) => void;
@@ -34,13 +36,21 @@ type Props = {
 type SettingsSection = "appearance" | "templates" | "backups";
 
 const STYLES: { id: FolioStyle; name: string; description: string }[] = [
-  { id: "default", name: "Default", description: "Matte, flat panes around one writing sheet." },
+  { id: "default", name: "Default", description: "Matte panes, one writing sheet." },
   { id: "glass", name: "Glass", description: "Frosted glass over a soft color field." },
 ];
 
 const MODES: { id: FolioMode; name: string; description: string }[] = [
   { id: "dark", name: "Dark", description: "Dark background with light text." },
   { id: "light", name: "Light", description: "Light background with dark text." },
+];
+
+const TONES: { id: FolioTone; name: string; swatch: string }[] = [
+  { id: "default", name: "Default", swatch: "#5b7cfa" },
+  { id: "green", name: "Green", swatch: "#3f8a6d" },
+  { id: "amber", name: "Amber", swatch: "#c08a34" },
+  { id: "rose", name: "Rose", swatch: "#b9544d" },
+  { id: "neutral", name: "Neutral", swatch: "#7c8594" },
 ];
 
 const NEW_TEMPLATE = "__new__";
@@ -116,11 +126,13 @@ export default function Settings({
   closing = false,
   style,
   mode,
+  tone,
   templates,
   focusSection = null,
   settingsSnapshot,
   onStyle,
   onMode,
+  onTone,
   onTemplatesChange,
   onNotice,
   onRestored,
@@ -342,7 +354,7 @@ export default function Settings({
               >
                 <h3 className="f-pane-title">Appearance</h3>
                 <p className="f-pane-desc">
-                  Choose a style and a mode. Changes apply at once and stay on this computer.
+                  Choose a style, mode and tone. Changes apply at once and stay on this computer.
                 </p>
 
                 <fieldset>
@@ -377,6 +389,37 @@ export default function Settings({
                         name={entry.name}
                         description={entry.description}
                       />
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset className="f-tone-fieldset">
+                  <legend className="f-settings-label">Tone</legend>
+                  <div className="f-tone-grid">
+                    {TONES.map((entry) => (
+                      <label key={entry.id} className="f-tone-option">
+                        <input
+                          type="radio"
+                          name="folio-tone"
+                          value={entry.id}
+                          checked={tone === entry.id}
+                          onChange={() => onTone(entry.id)}
+                          className="sr-only"
+                        />
+                        <span data-selected={tone === entry.id} className="f-tone-card">
+                          <span
+                            aria-hidden="true"
+                            className="f-tone-dot"
+                            style={{ background: entry.swatch }}
+                          />
+                          <span className="f-tone-name">{entry.name}</span>
+                          {tone === entry.id ? (
+                            <span aria-hidden="true" className="f-tone-check">
+                              <CheckIcon size={11} />
+                            </span>
+                          ) : null}
+                        </span>
+                      </label>
                     ))}
                   </div>
                 </fieldset>

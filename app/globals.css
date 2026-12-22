@@ -237,12 +237,12 @@ button:disabled {
 }
 
 ::selection {
-  background: rgba(91, 124, 250, 0.32);
+  background: var(--tone-selection, rgba(91, 124, 250, 0.32));
   color: var(--text);
 }
 
 html[data-mode="light"] ::selection {
-  background: rgba(54, 83, 230, 0.18);
+  background: var(--tone-selection, rgba(54, 83, 230, 0.18));
   color: var(--text);
 }
 
