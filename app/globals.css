@@ -1317,7 +1317,9 @@ html[data-style="glass"] .f-editor {
 .f-title {
   display: block;
   width: 100%;
-  margin: 24px 0 0;
+  /* A single-line input clips glyphs to its content box, so leave room for
+     descenders (y, g, p) on Windows display metrics. */
+  margin: 21px 0 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -1325,7 +1327,7 @@ html[data-style="glass"] .f-editor {
   font-family: var(--font-display);
   font-size: 36px;
   font-weight: 650;
-  line-height: 42px;
+  line-height: 48px;
   letter-spacing: -0.035em;
   outline: none;
 }
@@ -1345,7 +1347,7 @@ html[data-style="glass"] .f-editor {
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
-  margin-top: 12px;
+  margin-top: 9px;
   color: var(--text-3);
   font-size: 12px;
   line-height: 16px;
