@@ -21,12 +21,14 @@ type Props = {
   style: FolioStyle;
   mode: FolioMode;
   tone: FolioTone;
+  reviewLog: boolean;
   templates: NoteTemplate[];
   focusSection?: "backups" | null;
   settingsSnapshot: Record<string, string>;
   onStyle: (style: FolioStyle) => void;
   onMode: (mode: FolioMode) => void;
   onTone: (tone: FolioTone) => void;
+  onReviewLog: (on: boolean) => void;
   onTemplatesChange: (templates: NoteTemplate[]) => void;
   onNotice: (message: string) => void;
   onRestored: (settings: Record<string, string> | null) => void;
@@ -127,12 +129,14 @@ export default function Settings({
   style,
   mode,
   tone,
+  reviewLog,
   templates,
   focusSection = null,
   settingsSnapshot,
   onStyle,
   onMode,
   onTone,
+  onReviewLog,
   onTemplatesChange,
   onNotice,
   onRestored,
@@ -421,6 +425,29 @@ export default function Settings({
                         </span>
                       </label>
                     ))}
+                  </div>
+                </fieldset>
+
+                <fieldset>
+                  <legend className="f-settings-label">Review log</legend>
+                  <div className="f-setting-row">
+                    <span className="f-setting-copy">
+                      <span className="f-setting-title">Keep a local task log</span>
+                      <span className="f-setting-desc">
+                        Records task changes for the end of day review. Stored only in
+                        data/review-log.json on this computer.
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={reviewLog}
+                      aria-label="Task review log"
+                      onClick={() => onReviewLog(!reviewLog)}
+                      className="f-switch"
+                    >
+                      <span aria-hidden="true" className="f-switch-knob" />
+                    </button>
                   </div>
                 </fieldset>
               </div>

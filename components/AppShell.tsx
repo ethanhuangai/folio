@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { copyText, downloadMarkdown, noteToMarkdown } from "@/lib/export";
 import { findNoteByTitle } from "@/lib/links";
+import { setDue, tomorrowDateString } from "@/lib/due";
 import { createLock, verifyPasscode } from "@/lib/lock";
+import { diffTaskChanges, type TaskLogEntry } from "@/lib/review";
 import { DEFAULT_TEMPLATES, type NoteTemplate } from "@/lib/templates";
 import type { FolioMode, FolioStyle, FolioTone, Note, SaveState, Task } from "@/lib/types";
 import { isActive, isArchived, isTrashed } from "@/lib/vault";
@@ -14,6 +16,7 @@ import GraphView from "./GraphView";
 import LoadingScreen from "./LoadingScreen";
 import LockDialog, { type LockIntent } from "./LockDialog";
 import PrintSheet from "./PrintSheet";
+import ReviewDialog from "./ReviewDialog";
 import QuickCapture from "./QuickCapture";
 import QuickSearch, { type CommandItem } from "./QuickSearch";
 import Ribbon from "./Ribbon";
@@ -37,6 +40,7 @@ const SAVE_NOTICE = "A change did not save. Check that data/workspace.json is wr
 const STYLE_KEY = "folio.style.v1";
 const MODE_KEY = "folio.mode.v1";
 const TONE_KEY = "folio.tone.v1";
+const REVIEW_LOG_KEY = "folio.reviewlog.v1";
 const LEGACY_THEME_KEY = "folio.theme.v1";
 
 type Appearance = { style: FolioStyle; mode: FolioMode; tone: FolioTone };
@@ -69,7 +73,15 @@ function readAppearance(): Appearance {
 /** Browser settings saved inside a backup so they can come back on restore. */
 function readSavedSettings(): Record<string, string> {
   if (typeof window === "undefined") return {};
-  const keys = [STYLE_KEY, MODE_KEY, TONE_KEY, TYPE_KEY, TYPEWRITER_KEY, "folio.sort.v1"];
+  const keys = [
+    STYLE_KEY,
+    MODE_KEY,
+    TONE_KEY,
+    REVIEW_LOG_KEY,
+    TYPE_KEY,
+    TYPEWRITER_KEY,
+    "folio.sort.v1",
+  ];
   const out: Record<string, string> = {};
   try {
     for (const key of keys) {
@@ -130,6 +142,17 @@ export default function AppShell() {
   const captureMounted = usePresence(captureOpen, MODAL_EXIT_MS);
   const settingsMounted = usePresence(settingsOpen, MODAL_EXIT_MS);
   const vaultMounted = usePresence(vaultOpen, MODAL_EXIT_MS);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewEntries, setReviewEntries] = useState<TaskLogEntry[]>([]);
+  const [reviewLogOn, setReviewLogOn] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    try {
+      return window.localStorage.getItem(REVIEW_LOG_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const reviewMounted = usePresence(reviewOpen, MODAL_EXIT_MS);
   const [style, setStyle] = useState<FolioStyle>(() =>
     typeof window === "undefined" ? "default" : readAppearance().style,
   );
@@ -151,6 +174,8 @@ export default function AppShell() {
 
   const notesRef = useRef(notes);
   notesRef.current = notes;
+  const reviewLogRef = useRef(reviewLogOn);
+  reviewLogRef.current = reviewLogOn;
   const tabsRef = useRef(tabs);
   tabsRef.current = tabs;
   const activeKeyRef = useRef(activeKey);
@@ -354,6 +379,9 @@ export default function AppShell() {
 
   const patchNote = useCallback(
     (id: string, patch: Partial<Note>) => {
+      const beforeTasks = patch.tasks
+        ? (notesRef.current.find((note) => note.id === id)?.tasks ?? [])
+        : null;
       const touchesContent = Object.keys(patch).some(
         (key) => key !== "pinned" && key !== "archived" && key !== "trashedAt" && key !== "lock",
       );
@@ -373,6 +401,24 @@ export default function AppShell() {
       const seq = (saveSeq.current[id] ?? 0) + 1;
       saveSeq.current[id] = seq;
       setSaveStates((current) => ({ ...current, [id]: "saving" }));
+
+      if (patch.tasks && beforeTasks && reviewLogRef.current) {
+        const changes = diffTaskChanges(beforeTasks, patch.tasks);
+        if (changes.length > 0) {
+          void fetch("/api/review", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ noteId: id, changes }),
+          })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((data: { entries?: TaskLogEntry[] } | null) => {
+              if (data && Array.isArray(data.entries) && data.entries.length > 0) {
+                setReviewEntries((current) => [...current, ...(data.entries ?? [])]);
+              }
+            })
+            .catch(() => undefined);
+        }
+      }
 
       const timers = saveTimers.current;
       if (timers[id]) clearTimeout(timers[id]);
@@ -438,6 +484,7 @@ export default function AppShell() {
         : [...current, { key, kind: "note", noteId: id }],
     );
     setActiveKey(key);
+    setReviewOpen(false);
     setSearchOpen(false);
   }, []);
 
@@ -819,6 +866,53 @@ export default function AppShell() {
     }
   }, []);
 
+  const changeReviewLog = useCallback((on: boolean) => {
+    setReviewLogOn(on);
+    try {
+      window.localStorage.setItem(REVIEW_LOG_KEY, on ? "1" : "0");
+    } catch {
+      // The switch still works for this session.
+    }
+  }, []);
+
+  const openReview = useCallback(() => {
+    setReviewOpen(true);
+    void fetch("/api/review", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { entries?: TaskLogEntry[] } | null) => {
+        if (data && Array.isArray(data.entries)) setReviewEntries(data.entries);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const toggleReviewTask = useCallback(
+    (noteId: string, taskId: string) => {
+      const note = notesRef.current.find((candidate) => candidate.id === noteId);
+      if (!note) return;
+      patchNote(noteId, {
+        tasks: note.tasks.map((task) =>
+          task.id === taskId ? { ...task, done: !task.done } : task,
+        ),
+      });
+    },
+    [patchNote],
+  );
+
+  const moveReviewTaskTomorrow = useCallback(
+    (noteId: string, taskId: string) => {
+      const note = notesRef.current.find((candidate) => candidate.id === noteId);
+      if (!note) return;
+      const due = tomorrowDateString();
+      patchNote(noteId, {
+        tasks: note.tasks.map((task) =>
+          task.id === taskId ? { ...task, text: setDue(task.text, due) } : task,
+        ),
+      });
+      showToast("Moved to tomorrow.");
+    },
+    [patchNote, showToast],
+  );
+
   const runBackup = useCallback(async () => {
     try {
       const response = await fetch("/api/backups", {
@@ -906,6 +1000,9 @@ export default function AppShell() {
             // ignore
           }
         }
+        if (restored[REVIEW_LOG_KEY] === "1" || restored[REVIEW_LOG_KEY] === "0") {
+          changeReviewLog(restored[REVIEW_LOG_KEY] === "1");
+        }
         if (restored["folio.sort.v1"]) {
           try {
             window.localStorage.setItem("folio.sort.v1", restored["folio.sort.v1"]);
@@ -923,7 +1020,7 @@ export default function AppShell() {
           : "Backup restored, but Folio could not reload the notes. Reload the page.",
       );
     },
-    [changeAppearance, changeDocSize, reloadWorkspaceData, showToast],
+    [changeAppearance, changeDocSize, changeReviewLog, reloadWorkspaceData, showToast],
   );
 
   const openLockDialog = useCallback((id: string, intent: LockIntent) => {
@@ -1047,7 +1144,7 @@ export default function AppShell() {
   // Global shortcuts. Modals handle their own keys first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (searchOpen || captureOpen || settingsOpen || vaultOpen) return;
+      if (searchOpen || captureOpen || settingsOpen || vaultOpen || reviewOpen) return;
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
 
@@ -1066,6 +1163,11 @@ export default function AppShell() {
         event.preventDefault();
         setSearchMode("commands");
         setSearchOpen(true);
+        return;
+      }
+      if (mod && event.shiftKey && key === "e") {
+        event.preventDefault();
+        openReview();
         return;
       }
       if (mod && !event.altKey && key === "s") {
@@ -1117,7 +1219,20 @@ export default function AppShell() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen, captureOpen, settingsOpen, vaultOpen, activeNote, focusMode, saveNow, toggleFocus, openSettings, createNote]);
+  }, [
+    searchOpen,
+    captureOpen,
+    settingsOpen,
+    vaultOpen,
+    reviewOpen,
+    activeNote,
+    focusMode,
+    saveNow,
+    toggleFocus,
+    openSettings,
+    createNote,
+    openReview,
+  ]);
 
   const commands: CommandItem[] = [
     { id: "new-note", label: "New note", hint: "Alt+N", run: () => void createNote("note") },
@@ -1156,6 +1271,12 @@ export default function AppShell() {
       run: () => setAiOpen((value) => !value),
     },
     { id: "graph", label: "Open graph view", run: openGraph },
+    {
+      id: "review",
+      label: "End of day review",
+      hint: "Ctrl+Shift+E",
+      run: openReview,
+    },
   ];
 
   if (activeNote) {
@@ -1554,6 +1675,8 @@ export default function AppShell() {
           style={style}
           mode={themeMode}
           tone={tone}
+          reviewLog={reviewLogOn}
+          onReviewLog={changeReviewLog}
           templates={templates}
           focusSection={settingsSection}
           settingsSnapshot={readSavedSettings()}
@@ -1567,6 +1690,19 @@ export default function AppShell() {
             setSettingsOpen(false);
             setSettingsSection(null);
           }}
+        />
+      ) : null}
+
+      {reviewMounted ? (
+        <ReviewDialog
+          closing={!reviewOpen}
+          notes={activeNotes}
+          lockedIds={lockedIdSet}
+          entries={reviewEntries}
+          onClose={() => setReviewOpen(false)}
+          onOpenNote={openNote}
+          onToggleTask={toggleReviewTask}
+          onMoveTomorrow={moveReviewTaskTomorrow}
         />
       ) : null}
 

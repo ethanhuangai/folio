@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { splitDue } from "@/lib/due";
 import type { Task } from "@/lib/types";
 import { CheckIcon, CloseIcon, PlusIcon } from "./icons";
 
@@ -33,7 +34,9 @@ export default function TaskList({ tasks, onChange }: Props) {
   return (
     <div className="f-task-list">
       <ul className="flex flex-col">
-        {tasks.map((task) => (
+        {tasks.map((task) => {
+          const parts = splitDue(task.text);
+          return (
           <li key={task.id} className={`f-task-row${task.done ? " is-done" : ""}`}>
             <button
               type="button"
@@ -46,7 +49,8 @@ export default function TaskList({ tasks, onChange }: Props) {
               <CheckIcon size={11} />
             </button>
             <button type="button" onClick={() => toggle(task.id)} className="f-task-text">
-              {task.text}
+              {parts.text}
+              {parts.due ? <span className="f-task-due">@{parts.due}</span> : null}
             </button>
             <button
               type="button"
@@ -58,7 +62,8 @@ export default function TaskList({ tasks, onChange }: Props) {
               <CloseIcon size={12} />
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
 
       <div className="f-task-add">
