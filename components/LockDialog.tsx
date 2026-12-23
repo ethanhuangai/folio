@@ -36,6 +36,30 @@ export default function LockDialog({
   const [busy, setBusy] = useState(false);
   const [resetMode, setResetMode] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Exaggeration: a wrong passcode shakes the whole lock, a little more than
+  // real life would. Reduced motion keeps the message and skips the shake.
+  const shakeLock = () => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    dialog.animate(
+      [
+        { transform: "translateX(0)" },
+        { transform: "translateX(-4px)" },
+        { transform: "translateX(4px)" },
+        { transform: "translateX(-2px)" },
+        { transform: "translateX(0)" },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+    );
+  };
+
+  const fail = (message: string) => {
+    setError(message);
+    shakeLock();
+  };
 
   useEffect(() => {
     inputRef.current?.focus();
@@ -57,32 +81,32 @@ export default function LockDialog({
     setError(null);
     if (intent === "set") {
       if (passcode.length < MIN_PASSCODE) {
-        setError(`Use at least ${MIN_PASSCODE} characters.`);
+        fail(`Use at least ${MIN_PASSCODE} characters.`);
         return;
       }
       if (passcode.length > MAX_PASSCODE) {
-        setError(`Use at most ${MAX_PASSCODE} characters.`);
+        fail(`Use at most ${MAX_PASSCODE} characters.`);
         return;
       }
       if (passcode !== confirm) {
-        setError("The passcodes do not match.");
+        fail("The passcodes do not match.");
         return;
       }
       setBusy(true);
       const failure = await onSet(passcode);
       setBusy(false);
-      if (failure) setError(failure);
+      if (failure) fail(failure);
       else onClose();
       return;
     }
     if (!passcode) {
-      setError("Enter the passcode.");
+      fail("Enter the passcode.");
       return;
     }
     setBusy(true);
     const failure = intent === "unlock" ? await onUnlock(passcode) : await onRemove(passcode);
     setBusy(false);
-    if (failure) setError(failure);
+    if (failure) fail(failure);
     else onClose();
   };
 
@@ -92,7 +116,7 @@ export default function LockDialog({
     setError(null);
     const failure = await onRemove(null);
     setBusy(false);
-    if (failure) setError(failure);
+    if (failure) fail(failure);
     else onClose();
   };
 
@@ -105,6 +129,7 @@ export default function LockDialog({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="folio-lock-title"

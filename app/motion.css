@@ -1,0 +1,653 @@
+/* ---------------------------------------------------------------------------
+   Folio motion system
+   One shared set of durations and curves for quiet, quick, Apple-like motion.
+   Every animation uses transform and opacity so typing and the editor stay fast.
+   --------------------------------------------------------------------------- */
+
+:root {
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
+  --motion-exit: 170ms;
+  --motion-stagger: 20ms;
+
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.22, 0.64, 1);
+}
+
+@keyframes f-motion-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes f-motion-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes f-motion-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-dialog-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes f-motion-palette-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-toast-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.004);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-toast-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes f-motion-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes f-motion-check-squash {
+  0% {
+    transform: scale(0.84);
+  }
+  55% {
+    transform: scale(1.07, 0.93);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes f-motion-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(-8deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) rotate(0deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Overlays, dialogs and the palette
+   --------------------------------------------------------------------------- */
+
+.f-overlay {
+  animation: f-motion-overlay-in 200ms var(--ease-standard) both;
+}
+
+.f-overlay[data-state="closing"] {
+  animation: f-motion-overlay-out var(--motion-exit) var(--ease-in) both;
+}
+
+.f-dialog {
+  animation: f-motion-dialog-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-overlay[data-state="closing"] .f-dialog {
+  animation: f-motion-dialog-out var(--motion-exit) var(--ease-in) both;
+}
+
+.f-palette {
+  transform-origin: top center;
+  animation: f-motion-palette-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-overlay[data-state="closing"] .f-palette {
+  animation: f-motion-dialog-out var(--motion-exit) var(--ease-in) both;
+}
+
+.f-capture,
+.f-commands {
+  transform-origin: top center;
+}
+
+/* Settings panels settle in with a quiet follow-through. */
+.f-settings-panel {
+  animation: f-motion-panel-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-settings-panel > * {
+  animation: f-motion-rise-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-settings-panel > *:nth-child(2) {
+  animation-delay: calc(var(--motion-stagger) * 1);
+}
+
+.f-settings-panel > *:nth-child(3) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+
+.f-settings-panel > *:nth-child(4) {
+  animation-delay: calc(var(--motion-stagger) * 3);
+}
+
+.f-settings-panel > *:nth-child(5) {
+  animation-delay: calc(var(--motion-stagger) * 4);
+}
+
+.f-settings-panel > *:nth-child(n + 6) {
+  animation-delay: calc(var(--motion-stagger) * 5);
+}
+
+/* End of day review rows come in one after another. */
+.f-eod-list > li {
+  animation: f-motion-row-in 200ms var(--ease-out) both;
+}
+
+.f-eod-list > li:nth-child(2) {
+  animation-delay: calc(var(--motion-stagger) * 1);
+}
+
+.f-eod-list > li:nth-child(3) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+
+.f-eod-list > li:nth-child(4) {
+  animation-delay: calc(var(--motion-stagger) * 3);
+}
+
+.f-eod-list > li:nth-child(5) {
+  animation-delay: calc(var(--motion-stagger) * 4);
+}
+
+.f-eod-list > li:nth-child(n + 6) {
+  animation-delay: calc(var(--motion-stagger) * 5);
+}
+
+/* ---------------------------------------------------------------------------
+   Settings pill: a sliding indicator that retargets mid-move.
+   --------------------------------------------------------------------------- */
+
+.f-settings-nav > div[role="tablist"] {
+  position: relative;
+  isolation: isolate;
+}
+
+.f-settings-pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--text);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  pointer-events: none;
+  transition: transform 260ms var(--ease-spring), width 260ms var(--ease-spring),
+    height 200ms var(--ease-out), background-color 180ms var(--ease-standard);
+}
+
+.f-settings-tab {
+  position: relative;
+  z-index: 1;
+}
+
+.f-settings-tab[aria-selected="true"],
+.f-settings-tab[aria-selected="true"]:hover {
+  background: transparent;
+  color: var(--editor-bg);
+}
+
+/* ---------------------------------------------------------------------------
+   Menus: grow out of the thing that opened them.
+   --------------------------------------------------------------------------- */
+
+.f-menu {
+  transform-origin: var(--menu-origin, top right);
+  animation: f-motion-menu-in 160ms var(--ease-out) both;
+}
+
+/* ---------------------------------------------------------------------------
+   Press feedback and hover lift
+   --------------------------------------------------------------------------- */
+
+:where(
+  .f-btn,
+  .f-icon-btn,
+  .f-link-btn,
+  .f-menu-item,
+  .f-palette-row,
+  .f-settings-tab,
+  .f-ai-action,
+  .f-eod-note-row,
+  .f-eod-tomorrow,
+  .f-capture-row,
+  .f-task-del,
+  .f-row-more,
+  .f-tag-filter,
+  .f-note-row,
+  .f-sort-btn
+) {
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-spring);
+}
+
+:where(
+  .f-btn,
+  .f-icon-btn,
+  .f-link-btn,
+  .f-menu-item,
+  .f-palette-row,
+  .f-settings-tab,
+  .f-ai-action,
+  .f-eod-note-row,
+  .f-eod-tomorrow,
+  .f-capture-row,
+  .f-task-del,
+  .f-row-more
+):active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.f-icon-btn:active:not(:disabled),
+.f-row-more:active:not(:disabled),
+.f-task-del:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.f-palette-row[data-active="true"] {
+  transform: translateX(1px);
+}
+
+.f-tone-card {
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-spring),
+    box-shadow var(--motion-fast) var(--ease-standard);
+}
+
+.f-tone-option:hover .f-tone-card {
+  transform: translateY(-1px);
+}
+
+.f-tone-option:active .f-tone-card {
+  transform: scale(0.97);
+}
+
+.f-tone-dot {
+  transition: transform var(--motion-base) var(--ease-spring),
+    outline-color var(--motion-fast) var(--ease-standard);
+}
+
+.f-tone-card[data-selected="true"] .f-tone-dot {
+  transform: scale(1.08);
+}
+
+.f-tone-check {
+  animation: f-motion-check-pop var(--motion-base) var(--ease-spring) both;
+}
+
+/* Look cards tilt toward the pointer, like a small physical tile. */
+.f-look-option {
+  position: relative;
+}
+
+.f-look-option:hover {
+  z-index: 1;
+}
+
+.f-look-card {
+  --tilt-x: 0deg;
+  --tilt-y: 0deg;
+  transform-style: preserve-3d;
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-base) var(--ease-out),
+    transform 180ms var(--ease-out);
+}
+
+.f-look-option:hover .f-look-card {
+  transform: perspective(760px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+html[data-mode="light"] .f-look-option:hover .f-look-card {
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1), 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+
+.f-look-check {
+  animation: f-motion-check-pop var(--motion-base) var(--ease-spring) both;
+}
+
+/* Explorer tools and footer fade in from a small offset on hover. */
+.f-explorer-tools {
+  transform: translateX(3px);
+  transition: opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.f-explorer-head:hover .f-explorer-tools,
+.f-explorer-head:focus-within .f-explorer-tools {
+  transform: none;
+}
+
+.f-explorer-foot {
+  transform: translateY(2px);
+  transition: opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-out);
+}
+
+.f-explorer:hover .f-explorer-foot,
+.f-explorer:focus-within .f-explorer-foot {
+  transform: none;
+}
+
+.f-row-more {
+  transform: scale(0.9);
+}
+
+.f-row:hover .f-row-more,
+.f-row:focus-within .f-row-more {
+  transform: scale(1);
+}
+
+/* AI helper slides in with the right drawer. */
+.f-right > .f-ai {
+  transition: opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+
+.f-right[data-open="false"] > .f-ai {
+  opacity: 0;
+  transform: translateX(8px);
+}
+
+.f-right[data-open="true"] > .f-ai {
+  opacity: 1;
+  transform: none;
+}
+
+.f-ai-thread > .f-enter {
+  animation: f-motion-rise-in 180ms var(--ease-out) both;
+}
+
+/* ---------------------------------------------------------------------------
+   Tasks, checks, switch, toast and empty state
+   --------------------------------------------------------------------------- */
+
+.f-task-row {
+  animation: f-motion-row-in 200ms var(--ease-out) both;
+}
+
+.f-check {
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-spring);
+}
+
+.f-check:active:not(:disabled) {
+  transform: scale(0.86);
+}
+
+.f-check[aria-checked="true"] {
+  animation: f-motion-check-squash 240ms var(--ease-spring) both;
+}
+
+.f-check svg {
+  opacity: 0;
+  transform: scale(0.4) rotate(-8deg);
+  transition: opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-spring);
+}
+
+.f-check[aria-checked="true"] svg {
+  opacity: 1;
+  transform: none;
+}
+
+.f-progress-fill {
+  transition: width 260ms var(--ease-out);
+}
+
+.f-switch-knob {
+  transition: transform var(--motion-base) var(--ease-spring),
+    background-color var(--motion-fast) var(--ease-standard);
+}
+
+.f-switch[aria-checked="true"] {
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.f-toast {
+  animation: f-motion-toast-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-toast[data-state="closing"] {
+  animation: f-motion-toast-out var(--motion-exit) var(--ease-in) both;
+}
+
+.f-empty-center .f-empty-logo {
+  animation: f-motion-card-in 280ms var(--ease-out) both;
+}
+
+.f-empty-center > *:not(.f-empty-logo) {
+  animation: f-motion-rise-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-empty-center > *:nth-child(2) {
+  animation-delay: calc(var(--motion-stagger) * 1);
+}
+
+.f-empty-center > *:nth-child(3) {
+  animation-delay: calc(var(--motion-stagger) * 2);
+}
+
+.f-empty-center > *:nth-child(4) {
+  animation-delay: calc(var(--motion-stagger) * 3);
+}
+
+.f-view,
+.f-view-soft {
+  animation: f-motion-rise-in var(--motion-base) var(--ease-out) both;
+}
+
+.f-view-soft {
+  animation-duration: 180ms;
+}
+
+/* Make a style, mode or tone change a soft cross-fade, not a hard cut. */
+html.folio-theme-switching .f-shell,
+html.folio-theme-switching .f-focus {
+  animation: f-theme-soften var(--motion-base) var(--ease-standard) both;
+}
+
+html.folio-theme-switching *,
+html.folio-theme-switching *::before,
+html.folio-theme-switching *::after {
+  transition-duration: 180ms !important;
+  transition-timing-function: var(--ease-standard) !important;
+  transition-delay: 0ms !important;
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion: plain quick fades and no movement at all.
+   --------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .f-overlay,
+  .f-dialog,
+  .f-palette,
+  .f-menu,
+  .f-toast,
+  .f-settings-panel,
+  .f-settings-panel > *,
+  .f-eod-list > li,
+  .f-empty-center .f-empty-logo,
+  .f-empty-center > *,
+  .f-task-row,
+  .f-view,
+  .f-view-soft,
+  .f-ai-thread > .f-enter {
+    animation: f-quick-fade-in 100ms linear both !important;
+    transform: none !important;
+  }
+
+  .f-overlay[data-state="closing"],
+  .f-overlay[data-state="closing"] .f-dialog,
+  .f-overlay[data-state="closing"] .f-palette,
+  .f-toast[data-state="closing"] {
+    animation: f-quick-fade-out 100ms linear both !important;
+    transform: none !important;
+  }
+
+  .f-settings-pill,
+  .f-look-card,
+  .f-tone-card,
+  .f-tone-dot,
+  .f-check,
+  .f-check svg,
+  .f-switch-knob,
+  .f-progress-fill,
+  .f-explorer-tools,
+  .f-explorer-foot,
+  .f-row-more,
+  .f-right > .f-ai {
+    transition: none !important;
+  }
+
+  .f-look-option:hover .f-look-card,
+  .f-tone-option:hover .f-tone-card,
+  .f-tone-option:active .f-tone-card,
+  .f-tone-card[data-selected="true"] .f-tone-dot,
+  .f-palette-row[data-active="true"],
+  .f-explorer-tools,
+  .f-explorer-foot,
+  .f-row-more,
+  .f-right > .f-ai,
+  .f-look-check,
+  .f-tone-check,
+  .f-check[aria-checked="true"] {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .f-check svg {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .f-right[data-open="false"] > .f-ai {
+    opacity: 0;
+  }
+
+  .f-right[data-open="true"] > .f-ai {
+    opacity: 1;
+  }
+}

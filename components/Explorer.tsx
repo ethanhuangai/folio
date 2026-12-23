@@ -147,7 +147,13 @@ export default function Explorer({
 }: Props) {
   const [sort, setSort] = useState<SortMode>("updated");
   const [sortOpen, setSortOpen] = useState(false);
-  const [menu, setMenu] = useState<{ note: Note; x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<{
+    note: Note;
+    x: number;
+    y: number;
+    originX: number;
+    originY: number;
+  } | null>(null);
   const sortRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -212,22 +218,32 @@ export default function Explorer({
     };
   }, [menu]);
 
-  const openMenuAt = (x: number, y: number, note: Note) => {
+  const openMenuAt = (
+    x: number,
+    y: number,
+    note: Note,
+    originX: number = x,
+    originY: number = y,
+  ) => {
+    const left = Math.max(8, Math.min(x, window.innerWidth - 216));
+    const top = Math.max(8, Math.min(y, window.innerHeight - 300));
     setMenu({
       note,
-      x: Math.max(8, Math.min(x, window.innerWidth - 216)),
-      y: Math.max(8, Math.min(y, window.innerHeight - 300)),
+      x: left,
+      y: top,
+      originX: Math.max(0, Math.min(208, originX - left)),
+      originY: Math.max(0, Math.min(300, originY - top)),
     });
   };
 
   const openContextMenu = (event: React.MouseEvent, note: Note) => {
     event.preventDefault();
-    openMenuAt(event.clientX, event.clientY, note);
+    openMenuAt(event.clientX, event.clientY, note, event.clientX, event.clientY);
   };
 
   const openMoreMenu = (anchor: HTMLElement, note: Note) => {
     const rect = anchor.getBoundingClientRect();
-    openMenuAt(rect.right - 208, rect.bottom + 4, note);
+    openMenuAt(rect.right - 208, rect.bottom + 4, note, rect.right, rect.bottom);
   };
 
   const tags = useMemo(() => allTags(notes), [notes]);
@@ -435,7 +451,11 @@ export default function Explorer({
             <div
               role="menu"
               aria-label="Note actions"
-              style={{ left: menu.x, top: menu.y }}
+              style={{
+                left: menu.x,
+                top: menu.y,
+                transformOrigin: `${menu.originX}px ${menu.originY}px`,
+              }}
               onMouseDown={(event) => event.stopPropagation()}
               className="f-menu f-context-menu"
             >

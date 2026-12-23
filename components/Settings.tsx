@@ -100,8 +100,31 @@ function OptionCard({
   name,
   description,
 }: OptionProps) {
+  const cardRef = useRef<HTMLSpanElement>(null);
+
+  // Depth: the tile tilts a few degrees toward the pointer. Off for touch
+  // and reduced motion, so the card stays still there.
+  const tilt = (event: React.PointerEvent<HTMLLabelElement>) => {
+    const card = cardRef.current;
+    if (!card || event.pointerType === "touch") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const px = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+    const py = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
+    card.style.setProperty("--tilt-y", `${(px * 2.6).toFixed(2)}deg`);
+    card.style.setProperty("--tilt-x", `${(-py * 2.2).toFixed(2)}deg`);
+  };
+
+  const resetTilt = () => {
+    const card = cardRef.current;
+    if (!card) return;
+    card.style.setProperty("--tilt-y", "0deg");
+    card.style.setProperty("--tilt-x", "0deg");
+  };
+
   return (
-    <label className="f-look-option">
+    <label className="f-look-option" onPointerMove={tilt} onPointerLeave={resetTilt}>
       <input
         type="radio"
         name={radioName}
@@ -110,7 +133,7 @@ function OptionCard({
         onChange={onChange}
         className="sr-only"
       />
-      <span data-selected={selected} className="f-look-card">
+      <span ref={cardRef} data-selected={selected} className="f-look-card">
         {preview}
         <span className="f-look-name">{name}</span>
         <span className="f-look-desc">{description}</span>
@@ -144,6 +167,8 @@ export default function Settings({
 }: Props) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const [section, setSection] = useState<SettingsSection>(
     focusSection === "backups" ? "backups" : "appearance",
@@ -165,6 +190,31 @@ export default function Settings({
   useEffect(() => {
     if (focusSection === "backups") setSection("backups");
   }, [focusSection]);
+
+  // Track the active tab so one pill slides between them. The transition can
+  // be retargeted mid-move, so fast clicks stay smooth.
+  useEffect(() => {
+    const list = tabListRef.current;
+    if (!list) return;
+    const measure = () => {
+      const active = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+      if (!active) return;
+      setPill({
+        x: active.offsetLeft,
+        y: active.offsetTop,
+        w: active.offsetWidth,
+        h: active.offsetHeight,
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [section]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -292,7 +342,23 @@ export default function Settings({
 
           <div className="f-settings-body">
             <nav aria-label="Settings sections" className="f-settings-nav">
-              <div role="tablist" aria-orientation="vertical" className="flex flex-col gap-0.5">
+              <div
+                ref={tabListRef}
+                role="tablist"
+                aria-orientation="vertical"
+                className="relative flex flex-col gap-0.5"
+              >
+                {pill ? (
+                  <span
+                    aria-hidden="true"
+                    className="f-settings-pill"
+                    style={{
+                      transform: `translate(${pill.x}px, ${pill.y}px)`,
+                      width: pill.w,
+                      height: pill.h,
+                    }}
+                  />
+                ) : null}
                 <button
                   type="button"
                   role="tab"

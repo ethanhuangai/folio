@@ -95,8 +95,8 @@ function readSavedSettings(): Record<string, string> {
 }
 
 const SPLASH_FADE_MS = 240;
-const MODAL_EXIT_MS = 170;
-const TOAST_EXIT_MS = 170;
+const MODAL_EXIT_MS = 180;
+const TOAST_EXIT_MS = 180;
 
 /** Keep a closing overlay mounted long enough to play its fade-out. */
 function usePresence(open: boolean, exitMs: number): boolean {
@@ -831,12 +831,12 @@ export default function AppShell() {
       const nextTone = next.tone ?? tone;
       if (nextStyle === style && nextMode === themeMode && nextTone === tone) return;
       const root = document.documentElement;
-      if (nextStyle !== style || nextMode !== themeMode) {
+      if (nextStyle !== style || nextMode !== themeMode || nextTone !== tone) {
         root.classList.add("folio-theme-switching");
         if (themeTimer.current) clearTimeout(themeTimer.current);
         themeTimer.current = setTimeout(() => {
           root.classList.remove("folio-theme-switching");
-        }, 280);
+        }, 260);
       }
       root.dataset.style = nextStyle;
       root.dataset.mode = nextMode;

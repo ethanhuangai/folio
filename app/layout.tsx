@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
 import "./design-refresh.css";
+import "./motion.css";
 import { folioWordmark } from "./fonts";
 
 export const metadata: Metadata = {

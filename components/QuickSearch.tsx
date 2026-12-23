@@ -51,6 +51,7 @@ export default function QuickSearch({
   const [cursor, setCursor] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const cancelMomentumRef = useRef<(() => void) | null>(null);
 
   const trimmedRaw = query.trimStart();
   const inCommands = initialMode === "commands" || trimmedRaw.startsWith(">");
@@ -108,6 +109,73 @@ export default function QuickSearch({
     element?.scrollIntoView({ block: "nearest" });
   }, [cursor, count]);
 
+  // Momentum projection for the result list: wheel input glides and settles.
+  // Keyboard navigation cancels it at once, and reduced motion keeps native scroll.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let target = list.scrollTop;
+    let current = list.scrollTop;
+    let raf = 0;
+    let active = false;
+    let lastDir = 0;
+
+    const stop = () => {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      active = false;
+    };
+
+    const tick = () => {
+      const max = Math.max(0, list.scrollHeight - list.clientHeight);
+      target = Math.max(0, Math.min(max, target));
+      const delta = target - current;
+      if (Math.abs(delta) < 0.4) {
+        current = target;
+        list.scrollTop = current;
+        active = false;
+        raf = 0;
+        return;
+      }
+      current += delta * 0.28;
+      list.scrollTop = current;
+      raf = requestAnimationFrame(tick);
+    };
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+      const max = Math.max(0, list.scrollHeight - list.clientHeight);
+      if (max <= 0) return;
+      event.preventDefault();
+      const dir = Math.sign(event.deltaY);
+      if (!dir) return;
+      if (!active) {
+        current = list.scrollTop;
+        target = current;
+      }
+      // A direction change starts from where the list is now, so the glide
+      // reverses at once instead of finishing the old movement.
+      if (dir !== lastDir) target = current + event.deltaY * 1.15;
+      else target += event.deltaY * 1.35;
+      lastDir = dir;
+      if (!active) {
+        active = true;
+        raf = requestAnimationFrame(tick);
+      }
+    };
+
+    list.addEventListener("wheel", onWheel, { passive: false });
+    const cancel = () => stop();
+    cancelMomentumRef.current = cancel;
+    return () => {
+      list.removeEventListener("wheel", onWheel);
+      stop();
+      if (cancelMomentumRef.current === cancel) cancelMomentumRef.current = null;
+    };
+  }, []);
+
   const commit = (index: number) => {
     if (inCommands) {
       const command = filteredCommands[index];
@@ -150,6 +218,7 @@ export default function QuickSearch({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
+              cancelMomentumRef.current?.();
               if (event.key === "Escape") {
                 event.preventDefault();
                 onClose();
