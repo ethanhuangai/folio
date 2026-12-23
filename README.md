@@ -5,6 +5,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/ethanhuangai/folio/releases/tag/v2.2.0"><img src="https://img.shields.io/badge/version-2.2.0-5B7CFA" alt="Folio 2.2.0" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-5B7CFA" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Next.js-16-0F1115?logo=nextdotjs&logoColor=white" alt="Next.js 16" />
   <img src="https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white" alt="TypeScript" />
@@ -13,18 +14,18 @@
 
 Folio is a quiet, local-first note and to-do workspace with an AI helper. It is built for focused writing: open a note, think, and keep your tasks beside it. Everything stays in a local `data/` folder on your computer.
 
-Version 2.1 brings refreshed Default and Glass looks, the Tone setting, the bundled wordmark font and the end of day review.
+Version 2.2 adds a quiet motion pass across menus, Settings, tasks, lists and view switches, with reduced-motion support.
 
 ## Design
 
-Folio 2.1 keeps the same two ideas: the calm, layered surfaces of Obsidian and the clear materials and spacing of Apple apps. The document is always the brightest, calmest surface.
+Folio 2.2 keeps the same two ideas: the calm, layered surfaces of Obsidian and the clear materials and spacing of Apple apps. The document is always the brightest, calmest surface.
 
 - **Default** is matte Obsidian: quiet panes, flat tonal layers, hairline borders and no shadows on the workspace. The refreshed look adds rounder panels, equal-height Settings cards and a calm top pill navigation in Settings. The ribbon, explorer, editor and AI rail sit as separate panes on a quiet canvas.
 - **Glass** is Apple materials around one crisp writing sheet: translucent frosted panes, rounded corners, subtle top highlights and low-spread shadows. Glass Light is bright white glass over pale gray; Glass Dark is deep smoked glass.
 - **Typography** is native for the interface. Folio uses the system font stack (`-apple-system`, `SF Pro`, `Segoe UI Variable` and fallbacks) and sets optical sizing, kerning and tabular numerals for counts and dates. The page title is 36px, reading text is 17px at a 680px measure, and labels are 11–12px. The Folio wordmark alone uses **Schibsted Grotesk Bold** (variable, weight 700, tracking `-0.04em`), bundled locally from `app/fonts/` with no Google Fonts request.
 - **One accent at a time.** Tone in **Settings → Appearance** offers five palettes: Default (Forma blue `#5B7CFA`, with `#93A9FF` on dark and `#3653E6` on light), Green, Amber, Rose and Neutral. A tone recolors checkboxes, focus rings, selection, selected rows, primary buttons, links, the progress bar, the caret, AI helper accents and graph note nodes. There are no purple gradients, glow effects or sparkle icons. Red is kept for danger and errors only.
 - **Progressive disclosure.** Reading and editing share one restrained control. Text size lives in the note “…” menu and the command palette. Tags stay as quiet chips with hover controls, and the explorer uses one “+” menu, a sort menu and hover/right-click actions.
-- **Calm motion.** Controls use one ease-out curve; panels and overlays fade and rise by 4px. Reduced-motion settings keep short fades only.
+- **Calm motion.** One shared set of timings and curves keeps movement between 150 and 300 ms. Menus and dialogs open from where you click and close with a quick collapse, Settings cards tilt toward the pointer, the Settings tab pill slides, tasks tick and rows stagger, long lists glide and view switches cross-fade. Reduced-motion settings replace movement with short fades.
 - **Leaves logo.** The mark is three stacked sheets: a dark back sheet, a light-blue middle sheet and an off-white front sheet with a blue folded corner. The app tile is a squircle in ink `#0F1115`.
 
 ## Four looks
@@ -76,6 +77,7 @@ Settings is a calm dialog with a short section rail for **Appearance**, **Templa
 - **Graph view** — see notes and wikilinks as a small force-directed graph with blue and soft-blue nodes. Click a node to open it.
 - **Export** — copy a note as Markdown or export it as a `.md` file from the note menu. Attachment links stay in the Markdown as `attachments/<file>` paths.
 - **Four looks** — Default Dark, Default Light, Glass Dark and Glass Light, with a restrained ink opening animation. Reduced-motion settings are respected.
+- **Subtle motion** — quiet, quick movement across the app: menus and dialogs open from where you click and close like a collapsing card, Settings cards tilt toward the pointer, the Settings tab pill slides, task checkboxes tick, rows stagger in Settings and the end of day review, long lists glide, a wrong passcode shakes the lock dialog and view switches fade calmly. Shared timing stays between 150 and 300 ms. Reduced-motion settings keep only short fades.
 - **Tone** — five accent palettes in **Settings → Appearance**: Default (Forma blue), Green, Amber, Rose and Neutral. One tone at a time recolors checkboxes, focus rings, selection, selected rows, primary buttons, links, the progress bar, the caret, AI helper accents and graph note nodes. The tone is saved on this computer and included in backups.
 - **End of day review** — press `Ctrl+Shift+E` (`Cmd+Shift+E` on macOS) to open a quiet Today card. It lists notes edited today, newest first, and tasks changed today: the ones you ticked done and the ones still open that you touched. Click a note to open it, tick a task done from the card, or move a task to tomorrow. `Esc` or **Done** closes it. It adds no page or sidebar item and is listed in the command palette and in **Settings → Commands and controls**.
 - **Local task log and due marker** — task changes (done, reopened and moved to tomorrow) are kept in `data/review-log.json` with timestamps. The file is local, never synced and safe to delete; a switch in **Settings → Appearance** turns the log on or off. Moving a task to tomorrow sets or adds a plain `@YYYY-MM-DD` marker at the end of the task line, shown quietly in the task row.
@@ -170,13 +172,13 @@ data/review-log.json  Local task change log for the end of day review (created o
 data/attachments/     Local attachments (created on first attach, ignored by Git)
 data/templates.json   Edited templates (created on first change, ignored by Git)
 data/backups/         Local backups (created on first open, ignored by Git)
-docs/screenshots/     Workspace, Tone and review screenshots for the looks and key surfaces
+docs/screenshots/     Workspace, Tone, review and motion screenshots for the looks and key surfaces
 lib/                  Store, backup, lock, Markdown, wikilinks, tags, attachments, templates, vault, review log, due dates, export and types
 public/brand/folio/   Leaves mark, lockups, app tile exports, icons and banner
 public/brand/forma/   Forma logo used on the loading screen
 ```
 
-`components/AppShell.tsx` owns the workspace state, tabs and shortcuts. `lib/store.ts` owns reads and writes to the JSON store. `app/globals.css` holds the tokens and rules for all four looks; `app/design-refresh.css` holds the refreshed look, Tone palettes and end of day review rules.
+`components/AppShell.tsx` owns the workspace state, tabs and shortcuts. `lib/store.ts` owns reads and writes to the JSON store. `app/globals.css` holds the tokens and rules for all four looks; `app/design-refresh.css` holds the refreshed look, Tone palettes and end of day review rules; `app/motion.css` holds the shared motion timings, animations and reduced-motion rules.
 
 ## Brand
 

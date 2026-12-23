@@ -4,6 +4,24 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.2.0] — 2026-12-23
+
+A motion release: quiet, Apple-like movement across menus, Settings, tasks and lists, with reduced-motion support.
+
+### Added
+
+- Subtle motion layer in `app/motion.css` with one shared set of timings and curves, kept between 150 and 300 ms. Menus and dialogs open from where you click and close like a collapsing card. Settings look cards tilt toward the pointer, the Settings tab pill slides and retargets mid-move, task checkboxes squash and tick, rows in Settings, task lists and the end of day review stagger in, long lists glide with momentum, a wrong passcode shakes the lock dialog, and view switches cross-fade calmly.
+- Reduced motion: with `prefers-reduced-motion: reduce`, the new movement becomes a 100 ms fade and transforms, card tilt and the lock shake are turned off.
+- Fresh 1440×900 screenshots of the motion moments in `docs/screenshots/animations/`.
+- Release `v2.2.0` and updated README and CHANGELOG.
+
+### Changed
+
+- README updated for the motion pass and reduced-motion support, with a 2.2.0 version badge.
+- `package.json` and `package-lock.json` are version 2.2.0.
+
+[2.2.0]: https://github.com/ethanhuangai/folio/releases/tag/v2.2.0
+
 ## [2.1.0] — 2026-12-22
 
 A focused release: refreshed Default and Glass looks, five Tone palettes, the new wordmark font and the end of day review.
