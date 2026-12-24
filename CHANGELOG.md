@@ -4,6 +4,27 @@ All notable changes to Folio are recorded here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] — 2026-12-24
+
+A small feature release: sticky notes that sit over the app, apart from the note vault.
+
+### Added
+
+- Sticky notes: press `Alt+S` to open a small paper slip over the app from anywhere. Write what you need and close it with `Esc` or the close button. Notes save as you type to `data/sticky-notes.json` with no Save button. They never appear in the note list and never need a title.
+- A sticky note stack: the tab row switches between notes, `+` adds a new note and the trash button deletes the open note. One note is open at a time.
+- Text / Tasks switch at the top of each sticky note. New notes start as Text and remember their choice. Tasks work like Folio to-dos: Enter adds the next line, click the box to tick it, and ticked lines stay visible and marked.
+- **Sticky notes** command palette entry that opens the stack, with a small dot when sticky notes exist. `Alt+S` is listed in **Settings → Commands and controls**.
+- Fresh 1440×900 screenshots of sticky notes in Text and Tasks mode, and a refreshed command palette screenshot in `docs/screenshots/`.
+- Release `v2.3.0` and updated README and CHANGELOG.
+
+### Changed
+
+- README updated for sticky notes, the `Alt+S` shortcut, the sticky note stack, the Text / Tasks switch, `data/sticky-notes.json`, the command palette entry and the new screenshots, with a 2.3.0 version badge.
+- `.gitignore` ignores `/data/sticky-notes.json`.
+- `package.json` and `package-lock.json` are version 2.3.0.
+
+[2.3.0]: https://github.com/ethanhuangai/folio/releases/tag/v2.3.0
+
 ## [2.2.0] — 2026-12-23
 
 A motion release: quiet, Apple-like movement across menus, Settings, tasks and lists, with reduced-motion support.
