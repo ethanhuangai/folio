@@ -52,6 +52,15 @@ export function NoteIcon({ size = 15, className }: IconProps) {
   );
 }
 
+export function StickyIcon({ size = 15, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M5.4 4.2h13.2a.8.8 0 0 1 .8.8v9.6l-4.4 4.6H5.4a.8.8 0 0 1-.8-.8V5a.8.8 0 0 1 .8-.8Z" />
+      <path d="M14.8 19.2v-4.2h4.2M7.8 8.6h8.4M7.8 12.2h5" />
+    </svg>
+  );
+}
+
 export function ChecklistIcon({ size = 15, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

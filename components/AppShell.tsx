@@ -5,9 +5,18 @@ import { copyText, downloadMarkdown, noteToMarkdown } from "@/lib/export";
 import { findNoteByTitle } from "@/lib/links";
 import { setDue, tomorrowDateString } from "@/lib/due";
 import { createLock, verifyPasscode } from "@/lib/lock";
+import { emptyStickyTask, newStickyNote, normalizeStickyNotes } from "@/lib/sticky";
 import { diffTaskChanges, type TaskLogEntry } from "@/lib/review";
 import { DEFAULT_TEMPLATES, type NoteTemplate } from "@/lib/templates";
-import type { FolioMode, FolioStyle, FolioTone, Note, SaveState, Task } from "@/lib/types";
+import type {
+  FolioMode,
+  FolioStyle,
+  FolioTone,
+  Note,
+  SaveState,
+  StickyNote,
+  Task,
+} from "@/lib/types";
 import { isActive, isArchived, isTrashed } from "@/lib/vault";
 import AIBuddy from "./AIBuddy";
 import Editor, { DOC_SIZES } from "./Editor";
@@ -21,6 +30,7 @@ import QuickCapture from "./QuickCapture";
 import QuickSearch, { type CommandItem } from "./QuickSearch";
 import Ribbon from "./Ribbon";
 import Settings from "./Settings";
+import StickyNotes from "./StickyNotes";
 import TabBar from "./TabBar";
 import VaultDialog from "./VaultDialog";
 
@@ -132,6 +142,9 @@ export default function AppShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchMode, setSearchMode] = useState<SearchMode>("search");
   const [captureOpen, setCaptureOpen] = useState(false);
+  const [stickyOpen, setStickyOpen] = useState(false);
+  const [stickyNotes, setStickyNotes] = useState<StickyNote[]>([]);
+  const [stickyActiveId, setStickyActiveId] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSection, setSettingsSection] = useState<"backups" | null>(null);
   const [lockDialog, setLockDialog] = useState<{ id: string; intent: LockIntent } | null>(null);
@@ -140,6 +153,7 @@ export default function AppShell() {
   const [vaultKind, setVaultKind] = useState<"archive" | "trash">("archive");
   const searchMounted = usePresence(searchOpen, MODAL_EXIT_MS);
   const captureMounted = usePresence(captureOpen, MODAL_EXIT_MS);
+  const stickyMounted = usePresence(stickyOpen, MODAL_EXIT_MS);
   const settingsMounted = usePresence(settingsOpen, MODAL_EXIT_MS);
   const vaultMounted = usePresence(vaultOpen, MODAL_EXIT_MS);
   const [reviewOpen, setReviewOpen] = useState(false);
@@ -180,12 +194,22 @@ export default function AppShell() {
   tabsRef.current = tabs;
   const activeKeyRef = useRef(activeKey);
   activeKeyRef.current = activeKey;
+  const stickyNotesRef = useRef(stickyNotes);
+  stickyNotesRef.current = stickyNotes;
+  const stickyActiveRef = useRef(stickyActiveId);
+  stickyActiveRef.current = stickyActiveId;
+  const stickyOpenRef = useRef(stickyOpen);
+  stickyOpenRef.current = stickyOpen;
   const saveTimers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const saveSeq = useRef<Record<string, number>>({});
   const dirtyRef = useRef<Set<string>>(new Set());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const toastHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const themeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stickySaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const stickyDirtyRef = useRef(false);
+  const stickyPendingRef = useRef<StickyNote[] | null>(null);
+  const stickySaveChain = useRef<Promise<void>>(Promise.resolve());
 
   // Load the workspace once, with a short minimum so the loading screen can settle.
   useEffect(() => {
@@ -281,6 +305,23 @@ export default function AppShell() {
     };
   }, []);
 
+  // Sticky notes are optional and stay separate from the note vault.
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/sticky", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { notes?: unknown } | null) => {
+        if (!alive || !data || !Array.isArray(data.notes)) return;
+        const loaded = normalizeStickyNotes(data.notes);
+        stickyNotesRef.current = loaded;
+        setStickyNotes(loaded);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   // Restore quiet reading preferences.
   useEffect(() => {
     try {
@@ -319,6 +360,7 @@ export default function AppShell() {
       if (toastTimer.current) clearTimeout(toastTimer.current);
       if (toastHideTimer.current) clearTimeout(toastHideTimer.current);
       if (themeTimer.current) clearTimeout(themeTimer.current);
+      if (stickySaveTimer.current) clearTimeout(stickySaveTimer.current);
     },
     [],
   );
@@ -333,6 +375,148 @@ export default function AppShell() {
       toastHideTimer.current = setTimeout(() => setToast(null), TOAST_EXIT_MS);
     }, 2300);
   }, []);
+
+  const persistSticky = useCallback((notes: StickyNote[], keepalive = false) => {
+    stickyPendingRef.current = notes;
+    stickySaveChain.current = stickySaveChain.current.then(async () => {
+      const snapshot = stickyPendingRef.current;
+      if (!snapshot) return;
+      stickyPendingRef.current = null;
+      try {
+        const response = await fetch("/api/sticky", {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ notes: snapshot }),
+          keepalive,
+        });
+        if (!response.ok) throw new Error("save failed");
+      } catch {
+        setNotice("Could not save sticky notes. Check that data/sticky-notes.json is writable.");
+      }
+    });
+  }, []);
+
+  const saveStickySoon = useCallback(
+    (next: StickyNote[]) => {
+      stickyNotesRef.current = next;
+      setStickyNotes(next);
+      stickyDirtyRef.current = true;
+      if (stickySaveTimer.current) clearTimeout(stickySaveTimer.current);
+      stickySaveTimer.current = setTimeout(() => {
+        stickySaveTimer.current = null;
+        stickyDirtyRef.current = false;
+        persistSticky(stickyNotesRef.current);
+      }, 300);
+    },
+    [persistSticky],
+  );
+
+  const flushSticky = useCallback(
+    (keepalive = false) => {
+      if (stickySaveTimer.current) {
+        clearTimeout(stickySaveTimer.current);
+        stickySaveTimer.current = null;
+      }
+      if (!stickyDirtyRef.current) return;
+      stickyDirtyRef.current = false;
+      persistSticky(stickyNotesRef.current, keepalive);
+    },
+    [persistSticky],
+  );
+
+  const openSticky = useCallback(() => {
+    setStickyOpen(true);
+    const current = stickyNotesRef.current;
+    if (current.length === 0) {
+      const created = newStickyNote();
+      const next = [created];
+      stickyNotesRef.current = next;
+      stickyActiveRef.current = created.id;
+      setStickyNotes(next);
+      setStickyActiveId(created.id);
+      stickyDirtyRef.current = false;
+      persistSticky(next);
+      return;
+    }
+    const activeId = stickyActiveRef.current;
+    if (!activeId || !current.some((note) => note.id === activeId)) {
+      stickyActiveRef.current = current[0].id;
+      setStickyActiveId(current[0].id);
+    }
+  }, [persistSticky]);
+
+  const closeSticky = useCallback(() => {
+    setStickyOpen(false);
+    flushSticky(false);
+  }, [flushSticky]);
+
+  const toggleSticky = useCallback(() => {
+    if (stickyOpenRef.current) closeSticky();
+    else openSticky();
+  }, [closeSticky, openSticky]);
+
+  const selectSticky = useCallback((id: string) => {
+    stickyActiveRef.current = id;
+    setStickyActiveId(id);
+  }, []);
+
+  const addSticky = useCallback(() => {
+    const created = newStickyNote();
+    const next = [...stickyNotesRef.current, created];
+    stickyActiveRef.current = created.id;
+    setStickyActiveId(created.id);
+    setStickyOpen(true);
+    saveStickySoon(next);
+  }, [saveStickySoon]);
+
+  const deleteSticky = useCallback(
+    (id: string) => {
+      const current = stickyNotesRef.current;
+      const index = current.findIndex((note) => note.id === id);
+      if (index < 0) return;
+      const next = current.filter((note) => note.id !== id);
+      stickyNotesRef.current = next;
+      setStickyNotes(next);
+      if (next.length === 0) {
+        stickyActiveRef.current = null;
+        setStickyActiveId(null);
+        setStickyOpen(false);
+        if (stickySaveTimer.current) {
+          clearTimeout(stickySaveTimer.current);
+          stickySaveTimer.current = null;
+        }
+        stickyDirtyRef.current = false;
+        persistSticky(next);
+        return;
+      }
+      const neighbour = next[index] ?? next[index - 1] ?? next[0];
+      stickyActiveRef.current = neighbour.id;
+      setStickyActiveId(neighbour.id);
+      saveStickySoon(next);
+    },
+    [persistSticky, saveStickySoon],
+  );
+
+  const changeSticky = useCallback(
+    (id: string, patch: Partial<StickyNote>) => {
+      let changed = false;
+      const next = stickyNotesRef.current.map((note) => {
+        if (note.id !== id) return note;
+        changed = true;
+        const merged: StickyNote = {
+          ...note,
+          ...patch,
+          updated: new Date().toISOString(),
+        };
+        if (merged.mode === "tasks" && merged.tasks.length === 0) {
+          merged.tasks = [emptyStickyTask()];
+        }
+        return merged;
+      });
+      if (changed) saveStickySoon(next);
+    },
+    [saveStickySoon],
+  );
 
   const retryLoad = useCallback(() => {
     setLoadError(null);
@@ -464,9 +648,15 @@ export default function AppShell() {
 
   // Flush pending edits when the window is hidden or closed.
   useEffect(() => {
-    const onPageHide = () => flushDirty(true);
+    const onPageHide = () => {
+      flushDirty(true);
+      flushSticky(true);
+    };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") flushDirty(true);
+      if (document.visibilityState === "hidden") {
+        flushDirty(true);
+        flushSticky(true);
+      }
     };
     window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onVisibility);
@@ -474,7 +664,7 @@ export default function AppShell() {
       window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [flushDirty]);
+  }, [flushDirty, flushSticky]);
 
   const openNote = useCallback((id: string) => {
     const key = `note:${id}`;
@@ -1144,9 +1334,15 @@ export default function AppShell() {
   // Global shortcuts. Modals handle their own keys first.
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (searchOpen || captureOpen || settingsOpen || vaultOpen || reviewOpen) return;
       const mod = event.metaKey || event.ctrlKey;
       const key = event.key.toLowerCase();
+      // Sticky notes open from anywhere, even over another surface.
+      if (event.altKey && !mod && key === "s") {
+        event.preventDefault();
+        toggleSticky();
+        return;
+      }
+      if (searchOpen || captureOpen || settingsOpen || vaultOpen || reviewOpen || stickyOpen) return;
 
       if (mod && !event.shiftKey && (key === "," || event.code === "Comma")) {
         event.preventDefault();
@@ -1232,6 +1428,8 @@ export default function AppShell() {
     openSettings,
     createNote,
     openReview,
+    stickyOpen,
+    toggleSticky,
   ]);
 
   const commands: CommandItem[] = [
@@ -1247,6 +1445,13 @@ export default function AppShell() {
       label: "Quick capture to Inbox",
       hint: "Alt+C",
       run: () => setCaptureOpen(true),
+    },
+    {
+      id: "sticky",
+      label: "Sticky notes",
+      hint: "Alt+S",
+      dot: stickyNotes.length > 0,
+      run: openSticky,
     },
     {
       id: "focus",
@@ -1730,6 +1935,19 @@ export default function AppShell() {
           onRestore={vaultKind === "archive" ? toggleArchive : restoreNote}
           onDelete={vaultKind === "archive" ? trashNote : undefined}
           onDeleteForever={vaultKind === "trash" ? (id) => void deleteForever(id) : undefined}
+        />
+      ) : null}
+
+      {stickyMounted && stickyActiveId ? (
+        <StickyNotes
+          closing={!stickyOpen}
+          notes={stickyNotes}
+          activeId={stickyActiveId}
+          onSelect={selectSticky}
+          onAdd={addSticky}
+          onDelete={deleteSticky}
+          onChange={changeSticky}
+          onClose={closeSticky}
         />
       ) : null}
 

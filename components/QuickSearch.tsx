@@ -9,6 +9,8 @@ export type CommandItem = {
   id: string;
   label: string;
   hint?: string;
+  /** Small accent dot, used when there are open sticky notes. */
+  dot?: boolean;
   run: () => void;
 };
 
@@ -256,6 +258,7 @@ export default function QuickSearch({
                   onClick={() => commit(index)}
                   className="f-palette-row"
                 >
+                  {command.dot ? <span className="f-palette-dot" aria-hidden="true" /> : null}
                   <span className="f-palette-main">
                     <span className="f-palette-title">
                       <Highlight text={command.label} query={commandQuery} />

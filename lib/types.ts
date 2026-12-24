@@ -58,6 +58,17 @@ export type SaveState = "idle" | "saving" | "saved" | "error";
 
 export type SortMode = "updated" | "created" | "title";
 
+export type StickyMode = "text" | "tasks";
+
+export type StickyNote = {
+  id: string;
+  mode: StickyMode;
+  text: string;
+  tasks: Task[];
+  created: string;
+  updated: string;
+};
+
 export type FolioStyle = "default" | "glass";
 
 export type FolioMode = "dark" | "light";

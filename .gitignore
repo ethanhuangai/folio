@@ -33,6 +33,7 @@ coverage/
 /data/templates.json
 /data/backups/
 /data/review-log.json
+/data/sticky-notes.json
 
 # Test screenshots
 .shots/
